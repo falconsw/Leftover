@@ -2,6 +2,7 @@ name: Windows
 
 on:
   push:
+    branches: ['**']  # not tags: publishing one starts the release run below
     paths:
       - 'windows/**'
       - '.github/workflows/windows.yml'
