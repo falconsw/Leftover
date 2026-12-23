@@ -5442,6 +5442,127 @@
           }
         }
       }
+    },
+    "A redesigned panel, seven new usage sources, and Windows." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yenilenen panel, yedi yeni kullanım kaynağı ve Windows."
+          }
+        }
+      }
+    },
+    "Every account at a glance" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bütün hesaplar bir bakışta"
+          }
+        }
+      }
+    },
+    "The menu bar panel is now a grid of compact cards, each with its percentage. Pick one and its limits open below." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menü çubuğundaki panel artık her birinde yüzdesi yazan küçük kartlardan oluşuyor. Birini seçince limitleri altta açılıyor."
+          }
+        }
+      }
+    },
+    "Clearer account setup" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daha anlaşılır hesap kurulumu"
+          }
+        }
+      }
+    },
+    "Settings shows which accounts are connected and what each one still needs." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ayarlar, hangi hesapların bağlı olduğunu ve her birinin neye ihtiyacı olduğunu gösterir."
+          }
+        }
+      }
+    },
+    "Seven more usage sources" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yedi yeni kullanım kaynağı"
+          }
+        }
+      }
+    },
+    "OpenRouter, OpenAI API, Anthropic API, Warp, JetBrains AI / Junie, Cline and Mistral Vibe. All start off; add the ones you use in Settings → Accounts." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenRouter, OpenAI API, Anthropic API, Warp, JetBrains AI / Junie, Cline ve Mistral Vibe. Hepsi kapalı gelir; kullandıklarını Ayarlar → Hesaplar bölümünden ekle."
+          }
+        }
+      }
+    },
+    "Antigravity quotas are back" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antigravity kotaları geri geldi"
+          }
+        }
+      }
+    },
+    "Antigravity’s limits are read again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antigravity limitleri yeniden okunuyor."
+          }
+        }
+      }
+    },
+    "Leftover for Windows" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Windows için Leftover"
+          }
+        }
+      }
+    },
+    "The same panel, now next to the clock on Windows 10 and 11. Download it from the GitHub releases page." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aynı panel artık Windows 10 ve 11’de saatin yanında. GitHub’daki sürümler sayfasından indirebilirsin."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

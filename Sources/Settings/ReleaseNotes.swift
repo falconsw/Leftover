@@ -31,6 +31,32 @@ enum ReleaseNotes {
     static var all: [ReleaseNote] {
         [
             ReleaseNote(
+                version: "1.1.0",
+                headline: L10n.t("A redesigned panel, seven new usage sources, and Windows."),
+                changes: [
+                    ReleaseNote.Change(
+                        title: L10n.t("Every account at a glance"),
+                        detail: L10n.t("The menu bar panel is now a grid of compact cards, each with its percentage. Pick one and its limits open below.")
+                    ),
+                    ReleaseNote.Change(
+                        title: L10n.t("Clearer account setup"),
+                        detail: L10n.t("Settings shows which accounts are connected and what each one still needs.")
+                    ),
+                    ReleaseNote.Change(
+                        title: L10n.t("Seven more usage sources"),
+                        detail: L10n.t("OpenRouter, OpenAI API, Anthropic API, Warp, JetBrains AI / Junie, Cline and Mistral Vibe. All start off; add the ones you use in Settings → Accounts.")
+                    ),
+                    ReleaseNote.Change(
+                        title: L10n.t("Antigravity quotas are back"),
+                        detail: L10n.t("Antigravity’s limits are read again.")
+                    ),
+                    ReleaseNote.Change(
+                        title: L10n.t("Leftover for Windows"),
+                        detail: L10n.t("The same panel, now next to the clock on Windows 10 and 11. Download it from the GitHub releases page.")
+                    ),
+                ]
+            ),
+            ReleaseNote(
                 version: "1.0.2",
                 headline: L10n.t("GLM usage for cprov users."),
                 changes: [

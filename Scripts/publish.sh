@@ -6,7 +6,11 @@
 #   DRY_RUN=1 make publish    # checks and prints the release notes, publishes nothing
 #
 # Before running: bump MARKETING_VERSION in project.yml, add a ReleaseNote for
-# it in Sources/Settings/ReleaseNotes.swift, commit and push.
+# it in Sources/Settings/ReleaseNotes.swift, commit and push. The Windows version
+# is in windows/leftover/tauri.conf.json and Cargo.toml.
+#
+# Publishing the release starts .github/workflows/windows.yml, which builds the
+# Windows installer from the tag and adds it to the release.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -24,6 +28,9 @@ git fetch -q origin main
 [[ "$(git rev-parse HEAD)" == "$(git rev-parse origin/main)" ]] || fail "main is not pushed (or is behind origin)"
 git ls-remote --exit-code --tags origin "$TAG" >/dev/null 2>&1 && fail "$TAG already exists; bump MARKETING_VERSION first"
 
+WINDOWS_VERSION=$(sed -n 's/^ *"version": "\(.*\)",$/\1/p' windows/leftover/tauri.conf.json)
+[[ "$WINDOWS_VERSION" == "$VERSION" ]] || fail "windows/leftover/tauri.conf.json is $WINDOWS_VERSION, not $VERSION"
+
 # The release notes the app shows in What's New, as Markdown.
 NOTES=$(python3 - "$VERSION" <<'EOF'
 import re, sys
@@ -37,8 +44,8 @@ t = lambda s: re.findall(r'%s:\s*L10n\.t\("((?:[^"\\]|\\.)*)"\)' % s, block)
 headline = t("headline")
 lines = [headline[0], ""] if headline else []
 lines += [f"- **{title}.** {detail}" for title, detail in zip(t("title"), t("detail"))]
-lines += ["", "Install with Homebrew:", "", "```sh", "brew install --cask falconsw/tap/leftover", "```",
-          "", "Requires macOS 15 or later."]
+lines += ["", "**macOS 15 or later**, with Homebrew:", "", "```sh", "brew install --cask falconsw/tap/leftover", "```",
+          "", "**Windows 10 or 11**: download `Leftover-Setup.exe` below. It is added a few minutes after the release."]
 print("\n".join(lines))
 EOF
 ) || fail "release notes"
