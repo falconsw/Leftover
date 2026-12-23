@@ -252,11 +252,11 @@ fn broadcast(app: &AppHandle, mut snap: UsageSnapshot) {
         let _ = std::fs::write(store_path(), text);
     }
     let _ = app.emit("commandcode", &snap);
-    crate::tray::refresh_menu(app);
 }
 
 pub fn start(app: AppHandle) {
     std::thread::spawn(move || loop {
+        crate::wait_until_shown(&app, "commandcode");
         broadcast(&app, read_once());
         for _ in 0..POLL_SECS {
             if REFRESH.swap(false, Ordering::Relaxed) {

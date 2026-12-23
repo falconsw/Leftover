@@ -548,6 +548,7 @@ fn broadcast(app: &AppHandle, snap: UsageSnapshot) {
 
 pub fn start(app: AppHandle) {
     std::thread::spawn(move || {
+        crate::wait_until_shown(&app, "glm");
         {
             let st = app.state::<AppState>();
             let snap = st.glm.lock().unwrap().clone();
@@ -568,6 +569,7 @@ pub fn start(app: AppHandle) {
             }
         }
         loop {
+            crate::wait_until_shown(&app, "glm");
             let snap = read_once();
             let hold = snap.backoff_until.saturating_sub(now_ms()) / 1000;
             broadcast(&app, snap);
@@ -595,8 +597,8 @@ mod tests {
     use super::*;
 
     /// Sealed outside this codebase by ZCode's own construction, so a passing test proves the
-    /// notch reads ZCode's files rather than its own writing. Same vectors the Mac tests use.
-    const SECRET: &str = "leftover-test-secret";
+    /// app reads ZCode's files rather than its own writing. Same vectors the Mac tests use.
+    const SECRET: &str = "codenotch-test-secret";
     const SEALED_OAUTH: &str =
         "enc:v1:AAECAwQFBgcICQoL.Ry_i-Pdd5-Q9anxf-qmhuw.F8EQAm0pm9G8_FWoIA";
     const SEALED_ACCOUNT: &str =

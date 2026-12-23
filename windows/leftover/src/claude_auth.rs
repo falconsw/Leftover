@@ -147,10 +147,6 @@ fn wait_child(child: &mut Child, timeout: Duration) -> bool {
     }
 }
 
-pub fn start_login() -> Result<(), String> {
-    let home = dirs::home_dir().ok_or("Home directory unavailable")?;
-    start_profile_login(&home.join(".claude"), "default")
-}
 
 pub fn start_profile_login(profile_dir: &std::path::Path, profile_id: &str) -> Result<(), String> {
     start_profile_login_within(profile_dir, profile_id, LOGIN_TIMEOUT, |_| {})

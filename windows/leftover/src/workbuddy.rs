@@ -41,10 +41,6 @@ fn store_path() -> PathBuf {
     crate::config::config_path().with_file_name("workbuddy-usage.json")
 }
 
-pub fn present() -> bool {
-    store_url().is_some_and(|path| path.is_file())
-}
-
 pub fn load_persisted() -> UsageSnapshot {
     std::fs::read_to_string(store_path())
         .ok()
@@ -218,11 +214,11 @@ fn broadcast(app: &AppHandle, mut snap: UsageSnapshot) {
         let _ = std::fs::write(store_path(), text);
     }
     let _ = app.emit("workbuddy", &snap);
-    crate::tray::refresh_menu(app);
 }
 
 pub fn start(app: AppHandle) {
     std::thread::spawn(move || loop {
+        crate::wait_until_shown(&app, "workbuddy");
         broadcast(&app, read_once());
         for _ in 0..POLL_SECS {
             if REFRESH.swap(false, Ordering::Relaxed) {

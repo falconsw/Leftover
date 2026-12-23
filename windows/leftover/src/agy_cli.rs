@@ -316,6 +316,7 @@ pub fn save_persisted_to(dest: &Path, snap: &UsageSnapshot) -> std::io::Result<(
 }
 
 /// Quotes a command line argument according to Windows CommandLineToArgvW rules.
+#[cfg(any(windows, test))]
 fn quote_arg(arg: &str) -> String {
     if arg.is_empty() {
         return "\"\"".to_string();
@@ -346,6 +347,7 @@ fn quote_arg(arg: &str) -> String {
 /// which has no console to lend it, that updater opens a terminal window: the flash at the first read
 /// of the day. Updating `agy` is for Antigravity and the CLI's own runs to do. It takes "true" and
 /// ignores "1".
+#[cfg(any(windows, test))]
 const NO_AUTO_UPDATE: (&str, &str) = ("AGY_CLI_DISABLE_AUTO_UPDATE", "true");
 
 /// This process's environment plus `extra`, as the sorted, double-NUL-terminated UTF-16 block

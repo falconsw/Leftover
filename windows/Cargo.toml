@@ -1,5 +1,5 @@
 [workspace]
-members = ["leftover", "leftover-hook"]
+members = ["leftover"]
 resolver = "2"
 
 [profile.release]

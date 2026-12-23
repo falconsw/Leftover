@@ -145,6 +145,7 @@ fn opencode_auth_key() -> Option<String> {
 /// Credential Manager blobs carry no encoding marker: `cmdkey` and the Windows
 /// credential dialog write UTF-16LE, while programmatic writers write plain UTF-8.
 /// Sniff NUL bytes to tell them apart.
+#[cfg(any(windows, test))]
 fn decode_cred_blob(bytes: &[u8]) -> Option<String> {
     let raw = if bytes.len() >= 2 && bytes.len() % 2 == 0 && bytes.contains(&0) {
         let u16s: Vec<u16> = bytes
@@ -209,10 +210,6 @@ fn credential() -> Option<(&'static str, String)> {
         return Some(("Credential Manager", k));
     }
     None
-}
-
-pub fn present() -> bool {
-    credential().is_some()
 }
 
 pub fn probe() -> String {
@@ -407,6 +404,7 @@ fn read_once(prev: &UsageSnapshot) -> UsageSnapshot {
 
 pub fn start(app: AppHandle) {
     std::thread::spawn(move || {
+        crate::wait_until_shown(&app, "mistral");
         {
             let st = app.state::<AppState>();
             let snap = st.mistral.lock().unwrap().clone();
@@ -414,6 +412,7 @@ pub fn start(app: AppHandle) {
         }
         let mut last_poll = 0u64;
         loop {
+            crate::wait_until_shown(&app, "mistral");
             let forced = REFRESH.swap(false, Ordering::Relaxed);
             let due = now_ms().saturating_sub(last_poll) >= POLL_SECS * 1000;
             if forced || due || last_poll == 0 {
@@ -430,7 +429,6 @@ pub fn start(app: AppHandle) {
                     *st.mistral.lock().unwrap() = snap.clone();
                 }
                 let _ = app.emit("mistral", &snap);
-                crate::tray::refresh_menu(&app);
             }
             std::thread::sleep(Duration::from_secs(2));
         }

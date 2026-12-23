@@ -417,6 +417,7 @@ fn sleep_interruptible(secs: u64) {
 
 pub fn start(app: AppHandle) {
     std::thread::spawn(move || {
+        crate::wait_until_shown(&app, "cursor");
         {
             let st = app.state::<AppState>();
             let snap = st.cursor.lock().unwrap().clone();
@@ -432,6 +433,7 @@ pub fn start(app: AppHandle) {
             }
         }
         loop {
+            crate::wait_until_shown(&app, "cursor");
             let prev = {
                 let st = app.state::<AppState>();
                 let s = st.cursor.lock().unwrap().clone();

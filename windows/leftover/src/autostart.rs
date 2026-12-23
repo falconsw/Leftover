@@ -1,5 +1,5 @@
 //! Start at sign-in: an HKCU\...\Run registry value (per user, no administrator needed).
-//! The command carries --silent: wait in the background, show no bar without sessions, appear when one starts.
+//! The command carries --silent: wait in the tray without opening the panel.
 //! Implemented with reg.exe, so no new dependency.
 
 #[cfg(windows)]
@@ -44,7 +44,7 @@ pub fn enable() -> Result<String, String> {
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
     let val = format!("\"{}\" --silent", exe.display());
     match reg(&["add", RUN_KEY, "/v", NAME, "/t", "REG_SZ", "/d", &val, "/f"]) {
-        Some((true, _)) => Ok("start at sign-in enabled (silent until a session appears)".into()),
+        Some((true, _)) => Ok("start at sign-in enabled".into()),
         Some((false, out)) => Err(out),
         None => Err("reg.exe failed to run".into()),
     }
@@ -65,44 +65,18 @@ pub fn disable() -> Result<String, String> {
     }
 }
 
-// ---------------------------------------------------------------------------
-// Linux / other unix: the XDG autostart directory. Same contract as the
-// registry value on Windows — per user, no administrator rights, and the
-// command carries --silent so the notch waits in the background.
-// ---------------------------------------------------------------------------
-
-#[cfg(not(windows))]
-fn desktop_entry_path() -> Option<std::path::PathBuf> {
-    let dir = dirs::config_dir()?.join("autostart");
-    Some(dir.join("leftover.desktop"))
-}
-
+// Windows only; elsewhere the app runs just for development.
 #[cfg(not(windows))]
 pub fn is_enabled() -> bool {
-    desktop_entry_path().is_some_and(|p| p.is_file())
+    false
 }
 
 #[cfg(not(windows))]
 pub fn enable() -> Result<String, String> {
-    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
-    let path = desktop_entry_path().ok_or("no XDG config directory")?;
-    if let Some(dir) = path.parent() {
-        std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
-    }
-    let entry = format!(
-        "[Desktop Entry]\nType=Application\nName=Leftover\nExec=\"{}\" --silent\nTerminal=false\nX-GNOME-Autostart-enabled=true\n",
-        exe.display()
-    );
-    std::fs::write(&path, entry).map_err(|e| e.to_string())?;
-    Ok("start at sign-in enabled (silent until a session appears)".into())
+    Err("only available on Windows".into())
 }
 
 #[cfg(not(windows))]
 pub fn disable() -> Result<String, String> {
-    let path = desktop_entry_path().ok_or("no XDG config directory")?;
-    match std::fs::remove_file(&path) {
-        Ok(()) => Ok("start at sign-in disabled".into()),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok("start at sign-in was not enabled".into()),
-        Err(e) => Err(e.to_string()),
-    }
+    Err("only available on Windows".into())
 }

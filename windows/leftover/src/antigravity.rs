@@ -374,7 +374,7 @@ fn parse_iso(v: Option<&serde_json::Value>) -> Option<u64> {
         .map(|d| d.timestamp_millis().max(0) as u64)
 }
 
-/// The server reports what remains and the notch shows what is used: flip it here so the view never learns about provider differences
+/// The server reports what remains and the panel shows what is used: flip it here so the view never learns about provider differences
 pub fn windows_from_bridge(v: &serde_json::Value) -> Vec<LimitWindow> {
     let mut out = Vec::new();
     let Some(groups) = v.pointer("/response/groups").and_then(|g| g.as_array()) else { return out };
@@ -872,6 +872,7 @@ fn start_cli(app: AppHandle) {
         let mut last_attempt: Option<Instant> = None;
 
         loop {
+            crate::wait_until_shown(&app, "gemini");
             match receiver.recv_timeout(CLI_TTL) {
                 Ok(()) | Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {}
                 Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => break,
@@ -925,11 +926,7 @@ fn start_cli(app: AppHandle) {
 
 fn start_legacy(app: AppHandle) {
     std::thread::spawn(move || {
-        {
-            let st = app.state::<AppState>();
-            let snap = st.antigravity.lock().unwrap().clone();
-            let _ = app.emit("antigravity", &snap);
-        }
+        crate::wait_until_shown(&app, "gemini");
         if !legacy_present() {
             broadcast(&app, UsageSnapshot { status: "absent".into(), ..Default::default() });
             loop {
@@ -940,13 +937,9 @@ fn start_legacy(app: AppHandle) {
             }
         }
         let mut rt = Runtime { endpoint: None, ever_read: false, cli_read_at: None };
-        // A hidden ring has no use for a reading at launch, and no way to ask for one later
-        let mut asked = {
-            let st = app.state::<AppState>();
-            let c = st.cfg.lock().unwrap();
-            c.notch_slots.is_empty() || c.notch_slots.iter().any(|s| s.provider == "gemini")
-        };
+        let mut asked = true;
         loop {
+            crate::wait_until_shown(&app, "gemini");
             let prev = {
                 let st = app.state::<AppState>();
                 let s = st.antigravity.lock().unwrap().clone();

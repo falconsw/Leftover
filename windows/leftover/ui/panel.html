@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Leftover</title>
+<link rel="stylesheet" href="app.css">
+<style>
+  body { overflow: hidden; }
+  #panel { padding: 14px 16px 8px; display: flex; flex-direction: column; }
+  header { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 10px; }
+  header h1 { font-size: 14px; font-weight: 600; }
+  header span { font-size: 11.5px; color: var(--ink-2); }
+
+  #cells { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 6px; max-height: 206px; overflow-y: auto; }
+  #cells.one { grid-template-columns: 1fr; }
+  .cell { display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 9px 0 8px; min-width: 0;
+          border-radius: 8px; background: var(--fill); border: 1px solid transparent; text-align: left; }
+  .cell:hover { background: var(--fill-hover); }
+  .cell[aria-pressed="true"] { background: var(--fill-on); border-color: var(--ample-line); }
+  .cell .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; font-weight: 500; }
+  .cell .value { font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .cell.old .value, .cell.old .ring { opacity: .5; }
+  .cell .warn { color: var(--watch-ink); font-size: 12px; line-height: 1; }
+
+  .ring { position: relative; width: 26px; height: 26px; flex: none; }
+  .ring > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .ring circle { fill: none; stroke-width: 2.6; }
+  .ring .track { stroke: var(--track); }
+  .ring .level { stroke-linecap: round; transform: rotate(-90deg); transform-origin: 50% 50%; transition: stroke-dashoffset .35s ease-out; }
+  .ring .spin { stroke: var(--ink-2); stroke-linecap: round; transform-origin: 50% 50%; animation: spin .9s linear infinite; }
+  .ring .mark { position: absolute; inset: 7px; display: grid; }
+  .mark svg { width: 100%; height: 100%; display: block; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .ring .spin { animation-duration: 4s; } .ring .level { transition: none; } }
+
+  hr { border: 0; border-top: 1px solid var(--line); margin: 12px 0; }
+  #detail { overflow-y: auto; }
+  .title { display: flex; align-items: center; gap: 8px; margin-bottom: 9px; }
+  .title .mark { width: 18px; height: 18px; flex: none; }
+  .title h2 { font-size: 15px; font-weight: 600; }
+  .title span { font-size: 11.5px; color: var(--ink-2); margin-left: auto; }
+  .note { font-size: 12px; color: var(--ink-2); margin: 0 0 9px; }
+  .group { font-size: 11.5px; font-weight: 600; color: var(--ink-2); margin: 10px 0 6px; }
+  .window { margin-bottom: 11px; }
+  .window:last-child { margin-bottom: 0; }
+  .line { display: flex; justify-content: space-between; gap: 12px; font-size: 12.5px; }
+  .line .when { color: var(--ink-2); font-size: 12px; white-space: nowrap; }
+  .bar { height: 4px; border-radius: 2px; background: var(--track); margin: 5px 0; overflow: hidden; }
+  .bar i { display: block; height: 100%; border-radius: 2px; }
+  .figure { font-size: 12px; font-variant-numeric: tabular-nums; }
+  .session { display: flex; gap: 8px; align-items: center; font-size: 12px; padding: 3px 0; }
+  .session b { font-weight: 500; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .session span { color: var(--ink-2); }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ample); flex: none; }
+  .dot.waiting { background: var(--watch); }
+
+  .empty { padding: 6px 0 2px; font-size: 12.5px; color: var(--ink-2); line-height: 1.5; }
+  .empty strong { display: block; color: var(--ink); font-size: 13.5px; font-weight: 600; margin-bottom: 3px; }
+  #welcome { font-size: 12px; line-height: 1.45; background: var(--fill-on); border-radius: 8px; padding: 8px 10px; margin-bottom: 10px; }
+
+  footer { display: flex; justify-content: space-between; margin: 0 -7px; }
+  hr.foot { margin-bottom: 6px; }
+  footer button { display: flex; align-items: center; gap: 6px; color: var(--ink-2); font-size: 12px; font-weight: 500; padding: 6px 9px; border-radius: 7px; }
+  footer button:hover:not(:disabled) { color: var(--ink); background: var(--fill-hover); }
+  footer button:disabled { opacity: .5; }
+  footer svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+</style>
+</head>
+<body>
+<main id="panel">
+  <header><h1>Leftover</h1><span id="mode"></span></header>
+  <div id="welcome" hidden></div>
+  <div id="cells"></div>
+  <hr id="rule">
+  <section id="detail"></section>
+  <hr class="foot">
+  <footer>
+    <button id="settings"><svg viewBox="0 0 16 16"><path d="M2 4.5h7M12.5 4.5H14M2 11.5h1.5M7 11.5h7"/><circle cx="10.7" cy="4.5" r="1.8"/><circle cx="5.2" cy="11.5" r="1.8"/></svg><span></span></button>
+    <button id="refresh"><svg viewBox="0 0 16 16"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2v3h-3"/></svg><span></span></button>
+    <button id="quit"><svg viewBox="0 0 16 16"><path d="M8 1.8v6M4.6 4a5.5 5.5 0 1 0 6.8 0"/></svg><span></span></button>
+  </footer>
+</main>
+<script src="app.js"></script>
+<script>
+const TR = {
+  'Quota used': 'Kullanılan kota', 'Quota left': 'Kalan kota',
+  'Settings': 'Ayarlar', 'Refresh': 'Yenile', 'Reading…': 'Okunuyor…', 'Quit': 'Çık',
+  'Working': 'Çalışıyor', 'Waiting on you': 'Seni bekliyor',
+  'Showing the last successful reading.': 'Son başarılı ölçüm gösteriliyor.',
+  'Request limit reached. Try again at {0}.': 'İstek sınırına ulaşıldı. Saat {0} itibarıyla yeniden denenecek.',
+  'No accounts found yet': 'Henüz hesap bulunamadı',
+  'Sign in to Claude Code, Codex, Cursor, GitHub CLI or another supported tool on this PC and it appears here by itself.':
+    'Bu bilgisayarda Claude Code, Codex, Cursor, GitHub CLI ya da desteklenen başka bir araçta oturum aç; burada kendiliğinden görünür.',
+  'Leftover lives in the tray, next to the clock. If Windows tucks its icon under the ^ arrow, drag it out onto the taskbar.':
+    'Leftover saatin yanındaki simge alanında durur. Windows simgeyi ^ okunun altına gizlerse görev çubuğuna sürükle.',
+};
+const $ = id => document.getElementById(id);
+let data = null, glyphs = {}, selected = null;
+/** Rows being read again: id → the reading time it had when asked. */
+const asked = new Map();
+
+const t = (key, ...args) => translate(TR, data.lang, key, args);
+const RING = 2 * Math.PI * 11.2;
+
+function level(used) {
+  const v = Math.min(Math.max(used, 0), 1);
+  return data.show_remaining ? 1 - v : v;
+}
+
+function ring(row) {
+  const spinning = row.work === 'busy' || asked.has(row.id);
+  const arc = row.used == null ? '' :
+    `<circle class="level" cx="13" cy="13" r="11.2" stroke="${bandColor(row.used, data)}" stroke-dasharray="${RING}" stroke-dashoffset="${RING * (1 - level(row.used))}" ${level(row.used) ? '' : 'visibility="hidden"'}/>`;
+  const spin = spinning ? `<circle class="spin" cx="13" cy="13" r="8.2" style="stroke-width:1.5" stroke-dasharray="11 60"/>` : '';
+  return `<span class="ring"><svg viewBox="0 0 26 26"><circle class="track" cx="13" cy="13" r="11.2"/>${arc}${spin}</svg><span class="mark">${glyphs[row.provider] || ''}</span></span>`;
+}
+
+function cell(row) {
+  const old = row.status !== 'ok';
+  const value = row.used != null ? percent(pair(row.used)[data.show_remaining ? 1 : 0], data.lang) : row.meter || '—';
+  const warn = old ? '<span class="warn" aria-hidden="true">⚠</span>' : '';
+  return `<button class="cell${old ? ' old' : ''}" data-id="${escapeHtml(row.id)}" aria-pressed="${row.id === selected}" title="${escapeHtml(row.name)}">
+    ${ring(row)}<span class="name">${escapeHtml(row.name)}</span>${warn}<span class="value">${escapeHtml(value)}</span></button>`;
+}
+
+function limit(w) {
+  let figure = escapeHtml(w.meter), bar = '';
+  if (w.used != null) {
+    const [used, left] = pair(w.used).map(v => percent((w.derived ? '~' : '') + v, data.lang));
+    const words = data.lang === 'tr' ? [`${used} kullanıldı`, `${left} kaldı`] : [`${used} used`, `${left} left`];
+    figure = (data.show_remaining ? words.reverse() : words).join(' · ');
+    bar = `<div class="bar"><i style="width:${level(w.used) * 100}%;background:${bandColor(w.used, data)}"></i></div>`;
+  }
+  const when = w.resets_at ? resetText(w.resets_at, Date.now(), data) : '';
+  return `<div class="window"><div class="line"><span>${escapeHtml(w.label)}</span><span class="when">${when}</span></div>${bar}<div class="figure">${figure}</div></div>`;
+}
+
+function detail(row) {
+  let html = `<div class="title"><span class="mark" style="margin:0;color:inherit">${glyphs[row.provider] || ''}</span><h2>${escapeHtml(row.name)}</h2><span>${escapeHtml(row.account)}</span></div>`;
+  if (row.status !== 'ok') {
+    const lines = [];
+    if (row.retry_at > Date.now()) lines.push(t('Request limit reached. Try again at {0}.', clock(row.retry_at, data)));
+    else if (row.note) lines.push(row.note);
+    if (row.windows.length) lines.push(t('Showing the last successful reading.'));
+    html += lines.map(l => `<p class="note">${escapeHtml(l)}</p>`).join('');
+  }
+  let group = '';
+  for (const w of row.windows) {
+    if (w.group && w.group !== group) html += `<div class="group">${escapeHtml(w.group)}</div>`;
+    group = w.group;
+    html += limit(w);
+  }
+  if (row.sessions.length) {
+    html += '<hr>' + row.sessions.slice(0, 4).map(s =>
+      `<div class="session"><i class="dot ${s.state === 'waiting' ? 'waiting' : ''}"></i><b>${escapeHtml(s.name)}</b><span>${t(s.state === 'waiting' ? 'Waiting on you' : 'Working')} · ${elapsed(s.since, Date.now(), data.lang)}</span></div>`).join('');
+  }
+  return html;
+}
+
+function render() {
+  if (!data) return;
+  applyLook(data);
+  for (const [id, at] of asked) {
+    const row = data.rows.find(r => r.id === id);
+    if (!row || row.fetched_at !== at) asked.delete(id);
+  }
+  const rows = data.rows;
+  if (!rows.some(r => r.id === selected)) {
+    // The account closest to its limit is the one worth opening on.
+    const top = rows.reduce((best, r) => (r.used ?? -1) > (best?.used ?? -1) ? r : best, null);
+    selected = (top || rows[0])?.id ?? null;
+  }
+  const row = rows.find(r => r.id === selected);
+  $('mode').textContent = rows.length ? t(data.show_remaining ? 'Quota left' : 'Quota used') : '';
+  $('welcome').hidden = !data.welcome;
+  $('welcome').textContent = t('Leftover lives in the tray, next to the clock. If Windows tucks its icon under the ^ arrow, drag it out onto the taskbar.');
+  $('cells').className = rows.length === 1 ? 'one' : '';
+  const focused = document.activeElement?.dataset?.id;
+  const scroll = $('cells').scrollTop;
+  $('cells').innerHTML = rows.map(cell).join('');
+  $('cells').scrollTop = scroll;
+  if (focused) $('cells').querySelector(`[data-id="${CSS.escape(focused)}"]`)?.focus();
+  $('rule').hidden = !rows.length;
+  $('detail').innerHTML = row ? detail(row) :
+    `<div class="empty"><strong>${t('No accounts found yet')}</strong>${t('Sign in to Claude Code, Codex, Cursor, GitHub CLI or another supported tool on this PC and it appears here by itself.')}</div>`;
+  $('settings').lastElementChild.textContent = t('Settings');
+  $('quit').lastElementChild.textContent = t('Quit');
+  $('refresh').lastElementChild.textContent = t(asked.size ? 'Reading…' : 'Refresh');
+  $('refresh').disabled = asked.size > 0;
+  fit();
+}
+
+/** The window follows the content; past the screen's height the detail scrolls instead. */
+let height = 0;
+function fit() {
+  $('detail').style.maxHeight = '';
+  const wanted = Math.ceil($('panel').getBoundingClientRect().height);
+  const room = screen.availHeight - 24;
+  if (wanted > room) $('detail').style.maxHeight = `${Math.max(120, $('detail').offsetHeight - (wanted - room))}px`;
+  const next = Math.min(wanted, room);
+  if (next !== height) { height = next; invoke('panel_height', { height }); }
+}
+
+function refresh() {
+  if (!data?.rows.length || asked.size) return;
+  for (const row of data.rows) asked.set(row.id, row.fetched_at);
+  for (const provider of new Set(data.rows.map(r => r.provider))) invoke('refresh', { provider });
+  render();
+  // A provider inside its own minimum interval answers with the reading it already has.
+  setTimeout(() => { asked.clear(); render(); }, 6000);
+}
+
+$('cells').addEventListener('click', e => {
+  const id = e.target.closest('.cell')?.dataset.id;
+  if (id) { selected = id; render(); }
+});
+$('settings').onclick = () => { invoke('open_settings'); invoke('hide_panel'); };
+$('refresh').onclick = refresh;
+$('quit').onclick = () => invoke('quit');
+addEventListener('keydown', e => { if (e.key === 'Escape') invoke('hide_panel'); });
+addEventListener('contextmenu', e => e.preventDefault());
+
+listen('panel', e => { data = e.payload; render(); });
+listen('opened', () => { selected = null; render(); });
+// "Resets in 12 min" keeps moving while the panel is open.
+setInterval(() => { if (!document.hidden) render(); }, 20_000);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', render);
+Promise.all([invoke('get_glyphs'), invoke('get_panel')]).then(([g, d]) => { glyphs = g; data = d; render(); });
+</script>
+</body>
+</html>

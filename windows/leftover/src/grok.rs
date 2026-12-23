@@ -443,6 +443,7 @@ fn sleep_interruptible(secs: u64) {
 
 pub fn start(app: AppHandle) {
     std::thread::spawn(move || {
+        crate::wait_until_shown(&app, "grok");
         {
             let st = app.state::<AppState>();
             let snap = st.grok.lock().unwrap().clone();
@@ -459,6 +460,7 @@ pub fn start(app: AppHandle) {
         }
         let mut renewer = Renewer::default();
         loop {
+            crate::wait_until_shown(&app, "grok");
             let prev = {
                 let st = app.state::<AppState>();
                 let s = st.grok.lock().unwrap().clone();

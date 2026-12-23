@@ -59,21 +59,6 @@ pub struct Session {
 /// Hook data is considered fresh within this window, and watcher inference yields to it
 const HOOK_FRESH_MS: u64 = 5 * 60 * 1000;
 
-#[derive(Debug, Clone, Serialize)]
-pub struct Snapshot {
-    pub sessions: Vec<Session>,
-    pub agg: String,
-    pub counts: HashMap<String, usize>,
-    /// The language the user chose (may be "auto"; used to highlight the menu item)
-    pub lang: String,
-    /// The actual language resolved on the Rust side (WebView2's navigator.language is unreliable)
-    pub lang_resolved: String,
-    /// Whether reset times use a 24-hour clock, from the Windows region settings
-    pub clock_24h: bool,
-    /// Whether dragging / wheel resizing is allowed (the page enables the gestures from it)
-    pub drag: bool,
-}
-
 #[derive(Default)]
 pub struct Store {
     map: HashMap<String, Session>,
@@ -216,26 +201,11 @@ impl Store {
         ) != before
     }
 
-    pub fn dismiss(&mut self, id: &str) -> bool {
-        self.map.remove(id).is_some()
-    }
-
-    pub fn has_done(&self) -> bool {
-        self.map.values().any(|s| s.state == ST_DONE)
-    }
-
-    /// Seen-clears-it: done sessions matching the predicate become idle (and the sweep removes them later)
-    pub fn ack_done<F: Fn(&Session) -> bool>(&mut self, f: F) -> bool {
-        let now = now_ms();
-        let mut changed = false;
-        for s in self.map.values_mut() {
-            if s.state == ST_DONE && f(s) {
-                s.state = ST_IDLE.into();
-                s.last_event = now;
-                changed = true;
-            }
-        }
-        changed
+    /// Sessions, the one that has been going longest first
+    pub fn active(&self) -> Vec<Session> {
+        let mut list: Vec<Session> = self.map.values().cloned().collect();
+        list.sort_by(|a, b| a.started.cmp(&b.started).then_with(|| a.id.cmp(&b.id)));
+        list
     }
 
     /// Stale sweep; returns whether anything changed
@@ -255,46 +225,6 @@ impl Store {
                 || s.state == ST_ATTENTION && now.saturating_sub(s.last_event) > ATTENTION_STALE_MS)
         });
         changed || self.map.len() != before
-    }
-
-    pub fn ppid_of(&self, id: &str) -> Option<u32> {
-        self.map.get(id).map(|s| s.ppid).filter(|p| *p != 0)
-    }
-
-    pub fn snapshot(&self, lang: &str, lang_resolved: &str, clock_24h: bool, drag: bool) -> Snapshot {
-        let mut sessions: Vec<Session> = self.map.values().cloned().collect();
-        let rank = |st: &str| match st {
-            ST_ATTENTION => 0,
-            ST_RUNNING => 1,
-            ST_DONE => 2,
-            _ => 3,
-        };
-        sessions.sort_by(|a, b| {
-            rank(&a.state)
-                .cmp(&rank(&b.state))
-                .then(b.started.cmp(&a.started))
-        });
-        let mut counts = HashMap::new();
-        for k in [ST_ATTENTION, ST_RUNNING, ST_DONE] {
-            counts.insert(
-                k.to_string(),
-                sessions.iter().filter(|s| s.state == k).count(),
-            );
-        }
-        let agg = [ST_ATTENTION, ST_RUNNING, ST_DONE]
-            .iter()
-            .find(|k| counts.get(**k).copied().unwrap_or(0) > 0)
-            .map(|k| k.to_string())
-            .unwrap_or_else(|| ST_IDLE.to_string());
-        Snapshot {
-            sessions,
-            agg,
-            counts,
-            lang: lang.to_string(),
-            lang_resolved: lang_resolved.to_string(),
-            clock_24h,
-            drag,
-        }
     }
 }
 

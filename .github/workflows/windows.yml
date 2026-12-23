@@ -9,10 +9,17 @@ on:
     paths:
       - 'windows/**'
       - '.github/workflows/windows.yml'
+  workflow_dispatch:
+  # `make publish` creates the release; the installer is built from its tag and added to it.
+  release:
+    types: [published]
+
+permissions:
+  contents: read
 
 jobs:
-  build:
-    name: Build and test
+  test:
+    name: Test
     runs-on: windows-latest
     defaults:
       run:
@@ -23,7 +30,47 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: windows
-      - name: Build
-        run: cargo build
-      - name: Test
-        run: cargo test
+      - run: cargo test
+
+  package:
+    name: Installer
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: windows
+      - name: Build the installer
+        working-directory: windows/leftover
+        run: |
+          npx --yes @tauri-apps/cli@2.11.4 build
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory -Force "$env:GITHUB_WORKSPACE/out" | Out-Null
+          Copy-Item ../target/release/bundle/nsis/*-setup.exe "$env:GITHUB_WORKSPACE/out/Leftover-Setup.exe"
+      - name: Install, open and uninstall it
+        run: ./windows/smoke.ps1 -Setup out/Leftover-Setup.exe -Out out
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: Leftover-Windows
+          path: out
+
+  release:
+    name: Add to the release
+    if: github.event_name == 'release'
+    needs: [test, package]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v6
+        with:
+          name: Leftover-Windows
+      - run: gh release upload "$TAG" Leftover-Setup.exe --clobber -R "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}

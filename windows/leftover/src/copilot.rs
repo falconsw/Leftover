@@ -134,7 +134,7 @@ pub fn find_executable() -> Option<PathBuf> {
 }
 
 /// Something on this machine can hand over a GitHub session: a token in the environment, a
-/// GitHub CLI config, or the CLI itself. Otherwise the provider stays off the notch.
+/// GitHub CLI config, or the CLI itself. Otherwise the provider stays off the panel.
 pub fn present() -> bool {
     env_token().is_some() || hosts_path().map(|p| p.is_file()).unwrap_or(false) || find_executable().is_some()
 }
@@ -457,6 +457,7 @@ fn sleep_interruptible(secs: u64) {
 
 pub fn start(app: AppHandle) {
     std::thread::spawn(move || {
+        crate::wait_until_shown(&app, "copilot");
         {
             let st = app.state::<AppState>();
             let snap = st.copilot.lock().unwrap().clone();
@@ -472,6 +473,7 @@ pub fn start(app: AppHandle) {
             }
         }
         loop {
+            crate::wait_until_shown(&app, "copilot");
             let prev = {
                 let st = app.state::<AppState>();
                 let s = st.copilot.lock().unwrap().clone();

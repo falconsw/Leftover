@@ -772,7 +772,7 @@ fn key(p: &Profile) -> String {
 }
 
 /// The account's windows as they go on the card: its name in `group`, and for a secondary account an
-/// id suffixed with the slug -- which is what keeps `by_id("session")` in the notch meaning the default
+/// id suffixed with the slug -- which is what keeps `by_id("session")` in the panel meaning the default
 /// account's session and not whichever account answered first.
 fn decorate(mut windows: Vec<LimitWindow>, p: &Profile, group: Option<&str>) -> Vec<LimitWindow> {
     for w in &mut windows {
@@ -1148,9 +1148,8 @@ fn poll_tick(
     // Preserve upstream renewal cadence; should_fetch owns the endpoint floor.
     let active = {
         let st = app.state::<AppState>();
-        let store = crate::lock_or_recover(&st.store);
-        let s = store.snapshot("en", "en", false, false);
-        !s.sessions.is_empty()
+        let active = !crate::lock_or_recover(&st.store).active().is_empty();
+        active
     };
     let base = if active { POLL_ACTIVE_SECS } else { POLL_IDLE_SECS };
     if requested.all {
@@ -1695,7 +1694,7 @@ mod tests {
         // Discovery reads the real home, so this asserts only what holds on any machine
         let list = profiles();
         assert!(!list.is_empty(), "the default account is listed even with no credential");
-        assert_eq!(list[0].slug, None, "and comes first, so it owns the notch");
+        assert_eq!(list[0].slug, None, "and comes first, so it is the default");
         let slugs: Vec<Option<String>> = list.iter().skip(1).map(|p| p.slug.clone()).collect();
         let mut sorted = slugs.clone();
         sorted.sort();

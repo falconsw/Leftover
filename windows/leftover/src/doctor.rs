@@ -1,5 +1,5 @@
 //! `leftover.exe doctor` — self-diagnosis: look instead of guessing.
-//! Checks the config, port occupancy, watch roots, the newest session file and how its tail parses,
+//! Checks the config, watch roots, the newest session file and how its tail parses,
 //! and writes to stdout plus %APPDATA%\leftover\doctor.log.
 
 use std::path::{Path, PathBuf};
@@ -37,16 +37,10 @@ pub fn run() -> String {
 
     let cfg = crate::config::load();
     o += &format!(
-        "config: port={} lang={} ({})\n",
-        cfg.port,
+        "config: lang={} ({})\n",
         cfg.lang,
         crate::config::config_path().display()
     );
-
-    match std::net::TcpListener::bind(("127.0.0.1", cfg.port)) {
-        Ok(_) => o += "port: free — no Leftover instance is running\n",
-        Err(e) => o += &format!("port: unavailable ({e}) — another listener or an OS reservation may own it; startup will select a free loopback port\n"),
-    }
 
     for root in crate::watcher::roots() {
         if !root.exists() {
@@ -81,11 +75,9 @@ pub fn run() -> String {
     o += &format!("  {}\n", crate::copilot::probe());
     o += &format!("  {}\n", crate::glm::probe());
     o += &format!("  {}\n", crate::opencode::probe());
-    o += &format!("  {}\n", crate::qoder::probe());
     o += &format!("  {}\n", crate::mistral::probe());
     o += &format!("  {}\n", crate::workbuddy::probe());
     o += &format!("  {}\n", crate::antigravity::probe());
-    o += &format!("\nprovider glyphs:\n{}\n", crate::glyphs::probe());
     o += &format!("\nworking state:\n  {}\n", crate::activity::probe());
 
     o += "\nwatch.log (the most recent watcher log, if any):\n";

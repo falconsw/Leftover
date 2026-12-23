@@ -389,6 +389,7 @@ static CLAUDE_HITS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32:
 /// GPU/renderer processes (driver calls count as Other too) stays out. Found once and cached;
 /// looked up again when the process disappears or every 5 minutes. The command line comes from
 /// PowerShell, so that cost is paid only on a lookup.
+#[cfg(windows)]
 static CLAUDE_NET_PID: std::sync::Mutex<(u32, u64)> = std::sync::Mutex::new((0, 0));
 
 #[cfg(windows)]

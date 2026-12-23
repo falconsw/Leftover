@@ -1,0 +1,21 @@
+/* Shared by the panel and the settings window. Colours follow the Mac app's palette. */
+:root {
+  color-scheme: light;
+  --surface: #f9f9f9; --card: #ffffff; --ink: #1a1a1a; --ink-2: #5e5e5e; --line: rgba(0,0,0,.09);
+  --fill: rgba(0,0,0,.035); --fill-hover: rgba(0,0,0,.065); --fill-on: rgba(0,0,0,.075); --track: rgba(0,0,0,.11);
+  --ample: #15a67a; --watch: #ffcc00; --critical: #ff3b30; --ample-line: rgba(21,166,122,.7); --watch-ink: #9a6b00;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --surface: #1c1c1c; --card: #262626; --ink: #ffffff; --ink-2: #a8a8a8; --line: rgba(255,255,255,.1);
+  --fill: rgba(255,255,255,.04); --fill-hover: rgba(255,255,255,.075); --fill-on: rgba(255,255,255,.1); --track: rgba(255,255,255,.13);
+  --ample: #5eebb8; --watch: #ffd60a; --critical: #ff453a; --ample-line: rgba(94,235,184,.6); --watch-ink: #ffd60a;
+}
+* { box-sizing: border-box; margin: 0; }
+html, body { background: var(--surface); }
+body { font: 13px/1.35 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; color: var(--ink); cursor: default; user-select: none; -webkit-user-select: none; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; }
+:focus-visible { outline: 2px solid var(--ample); outline-offset: 1px; }
+[hidden] { display: none !important; }
+::-webkit-scrollbar { width: 8px; }
+::-webkit-scrollbar-thumb { background: var(--track); border-radius: 4px; }

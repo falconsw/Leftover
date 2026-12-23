@@ -5,12 +5,13 @@
 <h1 align="center">Leftover</h1>
 
 <p align="center">
-  A macOS menu bar app that shows how much of your AI coding tools' usage limits is left.
+  See how much of your AI coding tools' usage limits is left,<br>from the macOS menu bar or the Windows tray.
 </p>
 
 <p align="center">
   <a href="https://github.com/falconsw/Leftover/releases/latest"><img src="https://img.shields.io/github/v/release/falconsw/Leftover" alt="Latest release"></a>
   <img src="https://img.shields.io/badge/macOS-15%2B-blue" alt="macOS 15 or later">
+  <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-blue" alt="Windows 10 or 11">
   <a href="LICENSE"><img src="https://img.shields.io/github/license/falconsw/Leftover" alt="MIT license"></a>
 </p>
 
@@ -18,14 +19,19 @@
   <img src="docs/panel.png" width="408" alt="The Leftover panel: a ring per account, and the selected account's limits below">
 </p>
 
-Leftover sits in the menu bar. Click it for a panel with a ring for every
-connected account; hover a ring for that account's limits and when they reset.
+Leftover sits in the menu bar on a Mac and by the clock on Windows. Click it for
+a panel with every connected account; pick one for its limits and when they
+reset.
+
+The rest of this page describes the Mac app. The [Windows version](windows/README.md)
+has the same panel with fewer tools: Claude Code, Codex, Cursor, GitHub Copilot,
+Grok, GLM, OpenCode, Command Code, DeepSeek, Mistral, WorkBuddy and Antigravity.
 
 ## Features
 
 **Usage limits**
-- A ring per account, coloured by how close it is to the limit, with the
-  percentage inside. Click a ring to read it again right away.
+- A card per account with its percentage and a ring coloured by how close it is
+  to the limit. Click a card for its details.
 - Every limit window an account has (session, weekly, per model, monthly
   credits), each with how much is used, how much is left and when it resets.
 - **More** opens the full card: the agent sessions running now, reset credits,
@@ -88,11 +94,17 @@ provider integrations, session monitors and cost tracking come from codenotch.
 Leftover replaces the notch with a menu bar panel and trims what that no longer
 needs. Thank you, Vinz.
 
+The Windows version reads its providers with code from codenotch's
+[Windows port](https://github.com/vinzdg/codenotch/tree/main/windows) by Im-Midi
+and contributors.
+
 ## Requirements
 
-macOS 15 or later.
+macOS 15 or later, or Windows 10 or 11 (64-bit).
 
 ## Install
+
+### macOS
 
 With [Homebrew](https://brew.sh):
 
@@ -112,6 +124,13 @@ Leftover goes to `/Applications`. Open it and its ring appears in the menu bar.
 Without Homebrew, download the DMG from
 [Releases](https://github.com/falconsw/Leftover/releases) and drag Leftover to
 Applications. It is signed and notarized.
+
+### Windows
+
+Download [Leftover-Setup.exe](https://github.com/falconsw/Leftover/releases/latest/download/Leftover-Setup.exe)
+and run it. The installer is not code signed yet, so SmartScreen may warn about
+it: choose **More info**, then **Run anyway**. See [windows/README.md](windows/README.md)
+for what it reads and how to build it.
 
 ### Build from source
 

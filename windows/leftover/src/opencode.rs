@@ -202,6 +202,7 @@ fn credential_for(rows: &[(String, String)], id: &str) -> Option<Credential> {
 }
 
 /// The active `opencode-go` row, else the active `opencode` one.
+#[cfg(test)]
 fn credential_from_db(conn: &rusqlite::Connection) -> Option<Credential> {
     let rows = credential_rows(conn)?;
     ["opencode-go", "opencode"].iter().find_map(|id| credential_for(&rows, id))
@@ -488,6 +489,7 @@ fn broadcast(app: &AppHandle, snap: UsageSnapshot) {
 
 pub fn start(app: AppHandle) {
     std::thread::spawn(move || {
+        crate::wait_until_shown(&app, "opencode");
         {
             let st = app.state::<AppState>();
             let snap = st.opencode.lock().unwrap().clone();
@@ -508,6 +510,7 @@ pub fn start(app: AppHandle) {
             }
         }
         loop {
+            crate::wait_until_shown(&app, "opencode");
             let snap = read_once();
             let hold = snap.backoff_until.saturating_sub(now_ms()) / 1000;
             broadcast(&app, snap);

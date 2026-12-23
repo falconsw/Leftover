@@ -816,6 +816,7 @@ fn broadcast(app: &AppHandle, snap: UsageSnapshot) {
 
 pub fn start(app: AppHandle) {
     std::thread::spawn(move || {
+        crate::wait_until_shown(&app, "codex");
         {
             let st = app.state::<AppState>();
             let snap = st.codex.lock().unwrap().clone();
@@ -837,6 +838,7 @@ pub fn start(app: AppHandle) {
             }
         }
         loop {
+            crate::wait_until_shown(&app, "codex");
             let snap = read_once();
             let hold = snap.backoff_until.saturating_sub(now_ms()) / 1000;
             broadcast(&app, snap);

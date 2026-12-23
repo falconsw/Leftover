@@ -380,7 +380,8 @@ pub fn parse_balance(v: &serde_json::Value) -> Option<Balance> {
     Some(Balance { currency, balance, spent })
 }
 
-pub fn money(currency: &str, v: f64) -> String {
+#[cfg(test)]
+fn money(currency: &str, v: f64) -> String {
     match currency {
         "USD" => format!("${v:.2}"),
         "CNY" => format!("\u{a5}{v:.2}"),
@@ -582,23 +583,6 @@ pub fn request_refresh() {
     REFRESH.store(true, std::sync::atomic::Ordering::Relaxed);
 }
 
-pub fn apply_display(app: &AppHandle, style: &str) {
-    let state = load_balance_state();
-    if state.funded <= 0.0 {
-        request_refresh();
-        return;
-    }
-    let next_note = format_note(style, state.spent, state.funded, state.remaining, state.tokens);
-    let snap = {
-        let st = app.state::<AppState>();
-        let mut guard = st.deepseek.lock().unwrap();
-        guard.note = next_note;
-        guard.clone()
-    };
-    persist(&snap);
-    let _ = app.emit("deepseek", &snap);
-}
-
 pub fn snapshot_with_style(now_ms: u64, style: &str) -> UsageSnapshot {
     let Some(totals) = totals_all() else {
         return UsageSnapshot { status: "absent".into(), ..Default::default() };
@@ -643,7 +627,9 @@ pub fn snapshot_at(now_ms: u64) -> UsageSnapshot {
 
 pub fn start(app: AppHandle) {
     std::thread::spawn(move || {
+        crate::wait_until_shown(&app, "deepseek");
         loop {
+            crate::wait_until_shown(&app, "deepseek");
             let style = {
                 let st = app.state::<AppState>();
                 let c = st.cfg.lock().unwrap();
@@ -656,7 +642,6 @@ pub fn start(app: AppHandle) {
                 *st.deepseek.lock().unwrap() = snap.clone();
             }
             let _ = app.emit("deepseek", &snap);
-            crate::tray::refresh_menu(&app);
             for _ in 0..POLL_SECS {
                 if REFRESH.swap(false, std::sync::atomic::Ordering::Relaxed) {
                     break;
