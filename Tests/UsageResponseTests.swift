@@ -882,6 +882,7 @@ final class SingleProviderRefreshTests: XCTestCase {
         let displayName = "Stub"
         let glyph = ProviderGlyph.claude
         private(set) var calls = 0
+        var failure: UsageProviderError?
 
         init(id: String) { self.id = id }
 
@@ -892,6 +893,7 @@ final class SingleProviderRefreshTests: XCTestCase {
 
         func fetchSnapshot() async throws -> ProviderSnapshot {
             calls += 1
+            if let failure { throw failure }
             return ProviderSnapshot(id: id, displayName: displayName, glyph: glyph,
                                     fidelity: .official, status: .ok,
                                     windows: [LimitWindow(id: "w", label: "W", usedFraction: 0.5)])
@@ -903,6 +905,31 @@ final class SingleProviderRefreshTests: XCTestCase {
         let defaults = UserDefaults(suiteName: name)!
         defaults.removePersistentDomain(forName: name)
         return UsageStore(providers: providers, archive: UsageArchive(defaults: defaults))
+    }
+
+    func testRecoveryActionsKeepLastReadingAndClearAfterSuccess() async {
+        let provider = CountingProvider(id: "a")
+        let store = store([provider])
+        let model = PanelModel()
+        await store.refresh(providerID: "a")?.value
+        for (error, action) in [(UsageProviderError.accessDenied, ReadingIssue.Action.authorize),
+                                (.credentialExpired, .login), (.timedOut, .refresh),
+                                (.rateLimited(retryAfter: 60), .refresh)] {
+            provider.failure = error
+            await store.refresh(providerID: "a")?.value
+            model.failures = store.readingFailures
+            model.snapshots = store.snapshots
+            XCTAssertEqual(model.menuProviders.count, 1)
+            XCTAssertEqual(model.menuProviders.first?.usedFraction, 0.5)
+            XCTAssertEqual(model.readingIssue(for: model.snapshots[0])?.action, action)
+        }
+        model.snapshots = []
+        XCTAssertEqual(model.menuProviders.first?.id, "a")
+        model.hiddenDepleted = ["a"]
+        XCTAssertTrue(model.menuProviders.isEmpty)
+        provider.failure = nil
+        await store.refresh(providerID: "a")?.value
+        XCTAssertTrue(store.readingFailures.isEmpty)
     }
 
     /// The whole point: refreshing one cell must not spend every other

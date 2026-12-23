@@ -209,7 +209,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 ClaudeOAuthProvider(profile: $0, displayName: claudeNames[$0.id])
             }
             self.claudeProviders = claudeProviders
-            let allProviders: [UsageProvider] = claudeProviders
+            var allProviders: [UsageProvider] = claudeProviders
                 + [CursorLocalProvider()]
                 + codexProfiles.map { CodexLocalProvider(profile: $0) }
                 + antigravityProfiles.map { AntigravityProvider(profile: $0) }
@@ -229,6 +229,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                        Preferences.storedGeminiAPIMonthlyTokenBudget()
                    })]
                 + webProviders
+            allProviders.append(contentsOf: UsageSource.allCases.map { AdditionalUsageProvider($0) as UsageProvider })
             preferences.reconcile(discoveredIDs: allProviders.map(\.id))
             let store = UsageStore(
                 providers: allProviders,
@@ -552,6 +553,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     // account that overspent today's share while the session
                     // still has room.
                     let usable = hideDepleted ? snapshots.filter { !$0.isDepleted } : snapshots
+                    feed?.model.hiddenDepleted = hideDepleted
+                        ? Set(snapshots.filter { $0.kind == .usage && $0.isDepleted }.map(\.id)) : []
                     var drawn = Self.drawn(usable, weekly: weekly, paced: paced)
                     switch order {
                     case .deficit:   drawn = ProviderOrder.byBurnDeficit(drawn, now: Date())
@@ -600,7 +603,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self.store = store
             self.newMenuBar = MenuBarController(
                 model: feed.model,
-                refresh: { [weak store] id in store?.refresh(providerID: id) },
+                refresh: { [weak store] id in store?.refresh(providerID: id, freshness: .fromSource) },
+                store: store,
                 onSettings: { [weak self] in self?.openSettings() },
                 onOpen: { [weak store] in store?.refreshBecauseSomeoneIsLooking() },
                 preferences: preferences)

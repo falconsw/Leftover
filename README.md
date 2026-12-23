@@ -42,6 +42,27 @@ connected account; hover a ring for that account's limits and when they reset.
 - Local model servers: Ollama, LM Studio and oMLX, with the loaded model,
   its context use and tokens per second.
 
+**Optional usage sources**
+
+In Settings → Accounts → Add to panel, select a source. All seven start off.
+For the four API sources, paste the key into its own row. Leftover saves it
+in the macOS login keychain and removes it when you turn the row off.
+
+| Source | Scope and setup |
+| --- | --- |
+| [OpenRouter](https://openrouter.ai/docs/api_reference/limits) | Standard key. Shows daily, weekly and monthly spend for that key. A configured key limit takes priority over a local budget. |
+| [OpenAI API](https://developers.openai.com/api/reference/resources/admin/subresources/organization/subresources/usage/methods/costs) | Organization admin key. Monthly organization costs and completion tokens, separate from ChatGPT and Codex subscriptions. |
+| [Anthropic API](https://platform.claude.com/docs/en/manage-claude/usage-cost-analytics-api) | Claude Console organization admin key. Monthly token usage and cost before credits. Reporting can lag. |
+| [Warp](https://docs.warp.dev/enterprise/enterprise-features/analytics-api/) | Enterprise team admin’s personal key with Enterprise Usage Reporting enabled. Monthly team credits for local and cloud runs. |
+| JetBrains AI / Junie | Shared quota from the latest local IDE report in `options/AIAssistantQuotaManager2.xml`. Open the IDE to refresh it. |
+| Cline | Monthly local task input and output tokens and recorded costs from `state/taskHistory.json` in VS Code, Cursor, VSCodium or Cline. |
+| Mistral Vibe | Monthly session input and output tokens from `$VIBE_HOME/logs/session` or `~/.vibe/logs/session`. Reads session metadata only. |
+
+Cloud reports use UTC. Local token counts use the Mac’s calendar and attribute
+each task or session to its recorded timestamp. When there is no provider limit,
+you can set a monthly display budget. This does not enforce a spending cap.
+Local counts may overlap with API organization totals.
+
 **No passwords**
 - Every reading comes from the sign-in already on your Mac: the CLI's or app's
   own credentials, read and never written. Platforms with only a web console

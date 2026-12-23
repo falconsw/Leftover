@@ -6,6 +6,13 @@ import os
 /// when the server cannot confirm which models are still loaded.
 @MainActor
 final class UsageStore: ObservableObject {
+    // The latest attempt and the last good reading can coexist. Never archive failures.
+    @Published private(set) var readingFailures: [String: ReadingFailure] = [:]
+
+    func signInRoute(for id: String) -> SignInRoute? {
+        providers.first { $0.id == id }?.signInRoute
+    }
+
     @Published private(set) var snapshots: [ProviderSnapshot] = [] {
         didSet { updatePanelSnapshots() }
     }
@@ -650,6 +657,8 @@ final class UsageStore: ObservableObject {
     }
 
     private func cancelRefresh(providerID: String) {
+        readingFailures[providerID] = nil
+        needsRenewal.remove(providerID)
         generations[providerID, default: 0] += 1
         fetchTasks.removeValue(forKey: providerID)?.cancel()
         refreshing.remove(providerID)
@@ -816,6 +825,7 @@ final class UsageStore: ObservableObject {
                 lastGood[provider.id] = (fresh, Date())
                 archive.save(lastGood)
             }
+            if readingFailures[provider.id] != nil { readingFailures[provider.id] = nil }
             refusedAccess.remove(provider.id)
             // A reading that actually came back is proof the credential works,
             // whatever was thought a moment ago. The only way this clears —
@@ -843,13 +853,16 @@ final class UsageStore: ObservableObject {
     /// A failed fetch never invents a number: it either re-shows the last good
     /// one marked stale, or shows the cell with no reading at all.
     private func degraded(provider: UsageProvider, error: Error) -> ProviderSnapshot? {
+        var failed = named(Self.placeholder(provider))
+        failed.status = Self.status(for: error)
+        readingFailures[provider.id] = ReadingFailure(snapshot: failed, error: error)
         if !provider.isVisibleWhenAbsent {
             lastGood[provider.id] = nil
             archive.save(lastGood)
             return nil
         }
 
-        let status = Self.status(for: error)
+        let status = failed.status
 
         // Remembered apart from the snapshot on purpose. The snapshot answers
         // "how good are the numbers I am showing", and for a refusal the honest
@@ -943,7 +956,7 @@ final class UsageStore: ObservableObject {
     }
 
     private static func placeholder(_ provider: UsageProvider) -> ProviderSnapshot {
-        var snapshot = ProviderSnapshot(
+        let snapshot = ProviderSnapshot(
             id: provider.id,
             displayName: provider.displayName,
             glyph: provider.glyph,
@@ -953,5 +966,30 @@ final class UsageStore: ObservableObject {
             kind: provider.kind
         )
         return snapshot
+    }
+}
+
+struct ReadingFailure {
+    enum Reason: Equatable {
+        case expired, limited, timeout, status
+    }
+    let snapshot: ProviderSnapshot
+    let reason: Reason
+
+    let retryAt: Date?
+
+    init(snapshot: ProviderSnapshot, error: Error, now: Date = Date()) {
+        if case UsageProviderError.rateLimited(let delay) = error, delay.isFinite, delay > 0 {
+            retryAt = now.addingTimeInterval(delay)
+        } else {
+            retryAt = nil
+        }
+        self.snapshot = snapshot
+        switch error {
+        case UsageProviderError.credentialExpired: reason = .expired
+        case UsageProviderError.rateLimited: reason = .limited
+        case UsageProviderError.timedOut: reason = .timeout
+        default: reason = .status
+        }
     }
 }

@@ -2,6 +2,600 @@
   "sourceLanguage" : "en",
   "strings" : {
     "" : {},
+    "Request limit reached. Try again at %@." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İstek sınırına ulaşıldı. %@ itibarıyla tekrar deneyebilirsin."
+          }
+        }
+      }
+    },
+    "The wait is over. You can refresh now." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bekleme süresi bitti. Şimdi yenileyebilirsin."
+          }
+        }
+      }
+    },
+    "used" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "kullanıldı"
+          }
+        }
+      }
+    },
+    "left" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "kaldı"
+          }
+        }
+      }
+    },
+    "Use a standard OpenRouter key to track its spending and any key limit." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Standart OpenRouter anahtarının harcamasını ve varsa anahtar limitini izle."
+          }
+        }
+      }
+    },
+    "Use an OpenAI organization admin key for monthly costs and completion tokens. ChatGPT subscriptions are separate." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aylık maliyet ve tamamlama tokenları için OpenAI organizasyon yönetici anahtarını kullan. ChatGPT aboneliği ayrı hesaplanır."
+          }
+        }
+      }
+    },
+    "Use a Claude Console organization admin key for monthly costs before credits and token usage." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aylık maliyeti (krediler düşülmeden önce) ve token kullanımını görmek için Claude Console organizasyon yönetici anahtarını kullan."
+          }
+        }
+      }
+    },
+    "Warp Enterprise requires a team admin’s personal API key and Enterprise Usage Reporting enabled." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Warp Enterprise için ekip yöneticisinin kişisel API anahtarı gerekir. Enterprise Usage Reporting açık olmalı."
+          }
+        }
+      }
+    },
+    "Open AI Assistant or Junie in your IDE to update its local quota. The newest IDE report is used." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yerel kotayı güncellemek için IDE’de AI Assistant veya Junie’yi aç. En güncel IDE raporu kullanılır."
+          }
+        }
+      }
+    },
+    "Run a Cline task in VS Code or Cursor. This month’s local task totals are grouped by task timestamp." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VS Code veya Cursor’da bir Cline görevi çalıştır. Bu ayın toplamı yerel görev kayıtlarındaki tarihlere göre hesaplanır."
+          }
+        }
+      }
+    },
+    "Run Mistral Vibe with session logging enabled. Counts tokens from sessions started this month on this Mac." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mistral Vibe’da oturum kaydını aç. Bu Mac’te bu ay başlayan oturumların tokenları sayılır."
+          }
+        }
+      }
+    },
+    "credits" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "kredi"
+          }
+        }
+      }
+    },
+    "Completion tokens" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tamamlama tokenları"
+          }
+        }
+      }
+    },
+    "API tokens" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API tokenları"
+          }
+        }
+      }
+    },
+    "Monthly organization spend · UTC" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aylık organizasyon gideri · UTC"
+          }
+        }
+      }
+    },
+    "Incomplete usage report" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kullanım raporu eksik"
+          }
+        }
+      }
+    },
+    "Monthly key spend" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aylık anahtar harcaması"
+          }
+        }
+      }
+    },
+    "Key limit" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anahtar limiti"
+          }
+        }
+      }
+    },
+    "This week" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu hafta"
+          }
+        }
+      }
+    },
+    "Monthly team usage · UTC" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aylık ekip kullanımı · UTC"
+          }
+        }
+      }
+    },
+    "IDE report" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "IDE raporu"
+          }
+        }
+      }
+    },
+    "Shared IDE quota" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ortak IDE kotası"
+          }
+        }
+      }
+    },
+    "Monthly task tokens" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aylık görev tokenları"
+          }
+        }
+      }
+    },
+    "Recorded task cost" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kayıtlı görev maliyeti"
+          }
+        }
+      }
+    },
+    "Monthly session tokens" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aylık oturum tokenları"
+          }
+        }
+      }
+    },
+    "Replace saved key" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kayıtlı anahtarı değiştir"
+          }
+        }
+      }
+    },
+    "Remove key" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anahtarı sil"
+          }
+        }
+      }
+    },
+    "Stored in your login keychain. Switching off removes this key." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anahtar macOS Anahtar Zinciri’nde saklanır. İzlemeyi kapattığında silinir."
+          }
+        }
+      }
+    },
+    "A key limit takes priority over this budget." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anahtar limiti varsa bu bütçeden önce uygulanır."
+          }
+        }
+      }
+    },
+    "Could not update Keychain." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anahtar Zinciri güncellenemedi."
+          }
+        }
+      }
+    },
+    "Enter a positive number or leave it blank." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pozitif bir sayı gir veya alanı boş bırak."
+          }
+        }
+      }
+    },
+    "Check the key and its reporting permissions." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anahtarı ve raporlama izinlerini kontrol et."
+          }
+        }
+      }
+    },
+    "The main limit was missing from the response." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sağlayıcı ana kota bilgisini göndermedi."
+          }
+        }
+      }
+    },
+    "Sign in again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yeniden giriş yap."
+          }
+        }
+      }
+    },
+    "The request timed out." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İstek zaman aşımına uğradı."
+          }
+        }
+      }
+    },
+    "Too many requests. Try again later." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İstek sınırına ulaşıldı. Biraz sonra tekrar dene."
+          }
+        }
+      }
+    },
+    "Your session expired. Sign in again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oturumun süresi doldu. Yeniden giriş yap."
+          }
+        }
+      }
+    },
+    "macOS blocked access to the saved login." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS kayıtlı oturuma erişimi engelledi."
+          }
+        }
+      }
+    },
+    "Connection settings" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bağlantı ayarları"
+          }
+        }
+      }
+    },
+    "Showing the last successful reading." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Son başarılı ölçüm gösteriliyor."
+          }
+        }
+      }
+    },
+    "Show accounts" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hesapları göster"
+          }
+        }
+      }
+    },
+    "Accounts with no quota left are hidden." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kotası biten hesaplar gizli."
+          }
+        }
+      }
+    },
+    "Refresh" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yenile"
+          }
+        }
+      }
+    },
+    "Open for details" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ayrıntılar için tıkla"
+          }
+        }
+      }
+    },
+    "Connection help" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bağlantı yardımı"
+          }
+        }
+      }
+    },
+    "Monitoring" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İzlenenler"
+          }
+        }
+      }
+    },
+    "Available to add" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eklenebilecekler"
+          }
+        }
+      }
+    },
+    "Add to panel" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Panele ekle"
+          }
+        }
+      }
+    },
+    "Close list" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Listeyi kapat"
+          }
+        }
+      }
+    },
+    "Clear search" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aramayı temizle"
+          }
+        }
+      }
+    },
+    "Search accounts and models" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hesap veya model ara"
+          }
+        }
+      }
+    },
+    "Refresh %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ verilerini yenile"
+          }
+        }
+      }
+    },
+    "Quota used" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kullanılan kota"
+          }
+        }
+      }
+    },
+    "Quota left" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kalan kota"
+          }
+        }
+      }
+    },
     " · %@" : {},
     "$%@" : {},
     "%@ %@ · via %@" : {
@@ -510,6 +1104,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld kullanıldı"
+          }
+        }
+      }
+    },
+    "%@%%" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%%%@"
           }
         }
       }

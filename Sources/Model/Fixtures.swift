@@ -18,9 +18,9 @@ enum Fixtures {
                 status: .ok,
                 windows: [
                     LimitWindow(id: "claude.session", label: L10n.t("Current session"),
-                                usedFraction: 0.93, resetsAt: sessionReset),
+                                usedFraction: 0.93, resetsAt: sessionReset, duration: 18000),
                     LimitWindow(id: "claude.all", label: L10n.t("All models"),
-                                usedFraction: 0.38, resetsAt: weekReset)
+                                usedFraction: 0.38, resetsAt: weekReset, duration: 604800)
                 ]
             ),
             ProviderSnapshot(
@@ -31,9 +31,9 @@ enum Fixtures {
                 status: .ok,
                 windows: [
                     LimitWindow(id: "codex.session", label: L10n.t("5-hour Limit"),
-                                usedFraction: 0.21, resetsAt: now.addingTimeInterval(3 * 60 * 60)),
+                                usedFraction: 0.21, resetsAt: now.addingTimeInterval(3 * 60 * 60), duration: 18000),
                     LimitWindow(id: "codex.weekly", label: L10n.t("Weekly Limit"),
-                                usedFraction: 0.44, resetsAt: weekReset)
+                                usedFraction: 0.44, resetsAt: weekReset, duration: 604800)
                 ]
             ),
             ProviderSnapshot(

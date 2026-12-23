@@ -85,7 +85,7 @@ enum AntigravityBridge {
     /// IDE runs as language_server with --csrf_token or Antigravity.app.
     static func isIDE(_ line: Substring) -> Bool {
         (line.contains("language_server") && line.contains("--csrf_token")) ||
-        line.contains("Antigravity.app")
+        line.contains("Antigravity.app") || line.contains("Antigravity IDE.app")
     }
 
     private static func endpoint(
@@ -325,6 +325,42 @@ enum AntigravityBridge {
     }
 
     // MARK: - Plumbing
+
+    /// Current IDE builds ship a hub rather than a standalone language_server.
+    /// Ask the signed-in CLI for its structured quota without starting a chat.
+    static func cliQuota() async -> [LimitWindow] {
+        guard !Runtime.isUnderTest else { return [] }
+        let home = FileManager.default.homeDirectoryForCurrentUser
+        let paths = [home.appendingPathComponent(".gemini/bin/agy").path,
+                     home.appendingPathComponent(".local/bin/agy").path,
+                     "/opt/homebrew/bin/agy", "/usr/local/bin/agy"]
+        guard let path = paths.first(where: FileManager.default.isExecutableFile(atPath:)) else { return [] }
+        return await withCheckedContinuation { continuation in
+            DispatchQueue.global(qos: .utility).async {
+                let process = Process()
+                process.executableURL = URL(fileURLWithPath: path)
+                process.arguments = ["usage", "--json"]
+                process.currentDirectoryURL = home
+                process.standardInput = FileHandle.nullDevice
+                process.standardError = FileHandle.nullDevice
+                let output = Pipe()
+                process.standardOutput = output
+                do { try process.run() } catch {
+                    continuation.resume(returning: [])
+                    return
+                }
+                let timeout = DispatchWorkItem {
+                    if process.isRunning { process.terminate() }
+                }
+                DispatchQueue.global().asyncAfter(deadline: .now() + 12, execute: timeout)
+                let data = output.fileHandleForReading.readDataToEndOfFile()
+                process.waitUntilExit()
+                timeout.cancel()
+                continuation.resume(returning: process.terminationStatus == 0
+                    ? AntigravityQuotaParser.cliWindows(data) : [])
+            }
+        }
+    }
 
     static func run(_ path: String, _ arguments: [String]) -> String {
         let process = Process()

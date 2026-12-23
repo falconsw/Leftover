@@ -57,12 +57,28 @@ final class CursorUsageTests: XCTestCase {
         XCTAssertEqual(w[1].usedFraction ?? -1, 0.19, accuracy: 0.0001)
     }
 
-    /// It is only worth a row when it has actually been touched.
-    func testZeroApiUsageIsOmitted() throws {
+    func testZeroApiUsageKeepsBothCards() throws {
         let json = """
         {"individualUsage":{"plan":{"autoPercentUsed":4,"apiPercentUsed":0}}}
         """
-        XCTAssertEqual(try windows(json).map(\.id), ["auto"])
+        let pair = try XCTUnwrap(LimitPair(try windows(json), providerID: "cursor"))
+        XCTAssertEqual(pair.left.id, "auto")
+        XCTAssertEqual(pair.right.id, "api")
+        XCTAssertEqual(pair.right.usedFraction, 0)
+        XCTAssertNil(pair.right.resetsAt)
+    }
+
+    func testCursorPairUsesSameBillingCycleAndKeepsExtraUsageSeparate() throws {
+        let rows = try windows(recorded)
+        let extra = LimitWindow(id: "on_demand", label: "On demand", usedFraction: 0.1)
+        let pair = try XCTUnwrap(LimitPair([rows[1], extra, rows[0]], providerID: "cursor"))
+        XCTAssertEqual(pair.kind, .cursor)
+        XCTAssertEqual(pair.left, rows[0])
+        XCTAssertEqual(pair.right, rows[1])
+        XCTAssertEqual(pair.left.resetsAt, pair.right.resetsAt)
+        XCTAssertFalse(pair.includes(extra))
+        XCTAssertNil(LimitPair([rows[0], extra], providerID: "cursor"))
+        XCTAssertNil(LimitPair(rows, providerID: "other"))
     }
 
     /// The reset is Cursor's own `billingCycleEnd` — Sep 24 here, which is what

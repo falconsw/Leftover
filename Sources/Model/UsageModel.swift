@@ -70,6 +70,12 @@ enum ProviderStatus: Equatable {
 /// a percent and still add up: 0.3% used is 99.7% left. A tenth of nothing
 /// says so rather than pretending to be zero.
 enum Percent {
+    static func menuLabel(used: Double, remaining: Bool, locale: Locale = L10n.locale) -> String {
+        let pair = halves(for: min(max(used, 0), 1))
+        let value = remaining ? pair.left : pair.used
+        return L10n.t("\(value)%", locale: locale)
+    }
+
     /// The two halves of a used-fraction, as display text.
     static func halves(for fraction: Double) -> (used: String, left: String) {
         let value = fraction * 100

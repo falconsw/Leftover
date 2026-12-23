@@ -180,6 +180,126 @@ private struct PaceMarker: View {
     }
 }
 
+/// Pair only equivalent limits from one model group. The headline can be either one.
+struct LimitPair {
+    enum Kind { case timed, cursor }
+    let kind: Kind
+    let left: LimitWindow
+    let right: LimitWindow
+
+    init?(_ windows: [LimitWindow], providerID: String? = nil) {
+        let metered = windows.filter { $0.usedFraction?.isFinite == true && $0.money == nil && $0.detail == nil }
+        if providerID == "cursor" {
+            guard let auto = metered.first(where: { $0.id == "auto" }),
+                  let api = metered.first(where: { $0.id == "api" && $0.group == auto.group }) else { return nil }
+            kind = .cursor
+            left = auto
+            right = api
+            return
+        }
+        kind = .timed
+        let sessions = metered.filter(\.isFiveHour)
+        guard sessions.count == 1, let session = sessions.first else { return nil }
+        let weeks = metered.filter {
+            $0.group == session.group && $0.duration.map(WeeklyHeadline.week.contains) == true
+        }
+        guard let week = weeks.first(where: { $0.id == "weekly_all" }) ?? (weeks.count == 1 ? weeks.first : nil),
+              !week.id.hasPrefix("weekly_") || week.id == "weekly_all" else { return nil }
+        left = session
+        right = week
+    }
+
+    func includes(_ window: LimitWindow) -> Bool {
+        window.id == left.id || window.id == right.id
+    }
+}
+
+private struct LimitTile: View {
+    let window: LimitWindow
+    let title: String
+    let symbol: String
+    let isRight: Bool
+    let fidelity: Fidelity
+    let now: Date
+    let format: ResetTimeFormat
+    let remaining: Bool
+    let showPace: Bool
+    @Environment(\.usageWatchLimit) private var watch
+    @Environment(\.usageCriticalLimit) private var critical
+    @Environment(\.colorTransitionStyle) private var style
+
+    private var used: Double { window.usedFraction ?? 0 }
+    private var fill: Double { min(1, max(0, Percent.metered(used, showingRemaining: remaining))) }
+    private var tint: Color {
+        typealias Pair = (dark: UInt32, light: UInt32)
+        let normal: Pair = isRight ? (0xABA6FF, 0x5849C5) : (0x57DDC4, 0x007968)
+        let caution: Pair = (0xFFBC65, 0xAA5800)
+        let urgent: Pair = (0xFF808B, 0xBE3049)
+        if style == .ramp && window.bandOverride == nil {
+            return used < watch
+                ? Palette.ramp(from: normal, to: caution, fraction: used / max(0.001, watch))
+                : Palette.ramp(from: caution, to: urgent, fraction: (used - watch) / max(0.001, critical - watch))
+        }
+        let pair: Pair
+        switch window.bandOverride ?? UsageBand.band(for: used, watchLimit: watch, criticalLimit: critical) {
+        case .ample: pair = normal
+        case .watch: pair = caution
+        case .critical, .exhausted: pair = urgent
+        }
+        return Color(dark: NSColor(hex: pair.dark), light: NSColor(hex: pair.light))
+    }
+
+    var body: some View {
+        let color = tint
+        VStack(alignment: .leading, spacing: 7) {
+            HStack(spacing: 5) {
+                Image(systemName: symbol)
+                Text(title)
+                    .lineLimit(1).minimumScaleFactor(0.85)
+            }
+            .font(.system(size: 11, weight: .semibold))
+            .foregroundStyle(color)
+
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                Text(fidelity.qualifier + Percent.menuLabel(used: used, remaining: remaining))
+                    .font(.system(size: 20, weight: .semibold, design: .rounded))
+                Text(remaining ? L10n.t("left") : L10n.t("used"))
+                    .font(.system(size: 11, weight: .medium)).foregroundStyle(.secondary)
+            }
+            .monospacedDigit().lineLimit(1).minimumScaleFactor(0.8)
+
+            GeometryReader { proxy in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(color.opacity(0.16))
+                    Capsule().fill(color).frame(width: proxy.size.width * fill)
+                    if showPace, let position = window.paceMarkerFraction(now: now, showingRemaining: remaining) {
+                        PaceMarker(position: position, trackWidth: proxy.size.width)
+                    }
+                }
+            }
+            .frame(height: 5)
+
+            let unknownTime = "—"
+            Text(window.resetsAt.map { ResetCopy.text(for: $0, now: now, format: format) }
+                 ?? L10n.t("Resets \(unknownTime)"))
+                .font(.system(size: 10.5, weight: .medium)).monospacedDigit()
+                .foregroundStyle(Palette.menuTextSecondary)
+                .lineLimit(1).minimumScaleFactor(0.82)
+            if showPace, let pace = window.usagePace(now: now) {
+                Text(pace.summary).font(.caption).foregroundStyle(pace.isDeficit ? color : .secondary)
+            }
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(color.opacity(0.075), in: RoundedRectangle(cornerRadius: 10))
+        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(color.opacity(0.16)))
+        .accessibilityElement(children: .combine)
+        .help([window.label, window.summary(showingRemaining: remaining),
+               window.resetsAt.map { ResetCopy.text(for: $0, now: now, format: format, withAbsoluteStamp: true) }]
+            .compactMap { $0 }.joined(separator: " · "))
+    }
+}
+
 /// One metered window: label and reset copy on a line, a track bar, then the
 /// percentage burned — or what is left, when the notch is set that way.
 private struct LimitWindowRow: View {
@@ -408,6 +528,7 @@ struct ProviderLimitsContent: View {
     let now: Date
     var resetTimeFormat: ResetTimeFormat = .automatic
     var showUsagePace: Bool = false
+    var pairLimits = false
     var showsRemaining: Bool = false
     /// Drawn at the end of the header line — see `TooltipHeader.accessory`.
     var headerAccessory: AnyView?
@@ -504,7 +625,34 @@ struct ProviderLimitsContent: View {
                 let stamps = showsResetStamps
                 VStack(alignment: .leading, spacing: 0) {
                     ForEach(Array(groupedWindows.enumerated()), id: \.element.id) { groupIndex, group in
-                        if let title = group.title {
+                        if pairLimits, let pair = LimitPair(group.windows, providerID: snapshot.providerID) {
+                            VStack(alignment: .leading, spacing: 7) {
+                                if let title = group.title {
+                                    Text(title).font(.system(size: 12, weight: .semibold))
+                                }
+                                HStack(alignment: .top, spacing: 8) {
+                                    LimitTile(window: pair.left,
+                                              title: pair.kind == .cursor ? pair.left.label : L10n.t("5-hour Limit"),
+                                              symbol: pair.kind == .cursor ? "sparkles" : "clock",
+                                              isRight: false, fidelity: snapshot.fidelity,
+                                              now: now, format: resetTimeFormat, remaining: showsRemaining,
+                                              showPace: showUsagePace)
+                                    LimitTile(window: pair.right,
+                                              title: pair.kind == .cursor ? pair.right.label : L10n.t("Weekly Limit"),
+                                              symbol: pair.kind == .cursor ? "chevron.left.forwardslash.chevron.right" : "calendar",
+                                              isRight: true, fidelity: snapshot.fidelity,
+                                              now: now, format: resetTimeFormat, remaining: showsRemaining,
+                                              showPace: showUsagePace)
+                                }
+                                .fixedSize(horizontal: false, vertical: true)
+                                ForEach(group.windows.filter { !pair.includes($0) }) { window in
+                                    LimitWindowRow(window: window, fidelity: snapshot.fidelity, now: now,
+                                                   resetTimeFormat: resetTimeFormat, showsUsagePace: showUsagePace,
+                                                   showsResetStamp: stamps, showsRemaining: showsRemaining)
+                                }
+                            }
+                            .padding(.top, groupIndex == 0 ? NotchLayout.headerToBlock : 12)
+                        } else if let title = group.title {
                             VStack(alignment: .leading, spacing: Design.px(12)) {
                                 Text(title)
                                     .font(Typography.cardBody)
@@ -993,6 +1141,7 @@ struct ProviderDetailContent: View {
     /// ring and has nothing to switch. The menu gives each card a switch of
     /// its own and passes what it says.
     var showsExtendedDetail: Bool = true
+    var menuShowsRemaining: Bool?
     /// A control the surface owns, drawn at the end of the header line. The
     /// notch passes none; the menu passes its switch, so the switch sits
     /// beside the provider it belongs to rather than somewhere above the card.
@@ -1011,7 +1160,8 @@ struct ProviderDetailContent: View {
         VStack(alignment: .leading, spacing: 0) {
             ProviderLimitsContent(activityNote: localActivityNote, snapshot: snapshot, now: now,
                                   resetTimeFormat: resetTimeFormat, showUsagePace: showUsagePace,
-                                  showsRemaining: showsRemaining,
+                                  pairLimits: menuShowsRemaining != nil,
+                                  showsRemaining: menuShowsRemaining ?? showsRemaining,
                                   headerAccessory: headerAccessory)
             if showsExtendedDetail {
                 if let resetCredits = snapshot.availableResetCredits(at: now) {

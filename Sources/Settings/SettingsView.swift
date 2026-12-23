@@ -43,6 +43,9 @@ struct SettingsView: View {
     /// another app, so the user is always coming *back* here to see it — which
     /// makes returning focus the exact moment the old value is wrong.
     @State private var accounts: [ProviderSummary] = []
+    @State private var accountQuery = ""
+    @State private var showsCatalog = false
+    @State private var addedID: String?
     /// Which subject the page is showing.
     @State private var subject: SettingsSubject = .accounts
     /// The provider being dragged right now.
@@ -78,29 +81,43 @@ struct SettingsView: View {
         VStack(spacing: 0) {
             header
             tabBar
-            ScrollView {
-                subjectContent
-                    .padding(.horizontal, 26)
-                    .padding(.top, 20)
-                    .padding(.bottom, 26)
-            }
-            // The page opens at its top. Without this the scroll view keeps
-            // whatever it was left at, and a window that opens halfway down
-            // its own settings reads as though it opened in the wrong place.
-            .defaultScrollAnchor(.top)
-            .background {
-                GeometryReader { proxy in
-                    Color.clear.preference(key: SettingsViewportKey.self,
-                                           value: proxy.frame(in: .named(SettingsClearRegionKey.space)))
+            if subject == .accounts { accountToolbar }
+            ScrollViewReader { proxy in
+                ScrollView {
+                    subjectContent
+                        .padding(.horizontal, 26)
+                        .padding(.top, 20)
+                        .padding(.bottom, 26)
+                }
+                // The page opens at its top. Without this the scroll view keeps
+                // whatever it was left at, and a window that opens halfway down
+                // its own settings reads as though it opened in the wrong place.
+                .defaultScrollAnchor(.top)
+                .background {
+                    GeometryReader { proxy in
+                        Color.clear.preference(key: SettingsViewportKey.self,
+                                               value: proxy.frame(in: .named(SettingsClearRegionKey.space)))
+                    }
+                }
+                // Always on screen. The page is long, and an indicator that only
+                // shows while the wheel is turning is an indicator nobody finds.
+                .scrollIndicators(.visible)
+                // A scroll view per subject, so that switching tabs opens the new
+                // one at its top rather than halfway down.
+                .id(subject)
+                .transition(.opacity)
+                .onChange(of: showsCatalog) {
+                    if addedID == nil { proxy.scrollTo("accountStart", anchor: .top) }
+                }
+                .onChange(of: accountQuery) {
+                    if addedID == nil { proxy.scrollTo("accountStart", anchor: .top) }
+                }
+                .onChange(of: addedID) { _, id in
+                    guard let id else { return }
+                    proxy.scrollTo(id, anchor: .center)
+                    addedID = nil
                 }
             }
-            // Always on screen. The page is long, and an indicator that only
-            // shows while the wheel is turning is an indicator nobody finds.
-            .scrollIndicators(.visible)
-            // A scroll view per subject, so that switching tabs opens the new
-            // one at its top rather than halfway down.
-            .id(subject)
-            .transition(.opacity)
         }
         // Rebuild the whole page when the language changes.
         //
@@ -274,81 +291,124 @@ struct SettingsView: View {
         }
     }
 
-    /// The accounts themselves: who Leftover reads, in what order their rings
-    /// are drawn, and the providers that have settings of their own.
-    /// The accounts themselves: who Leftover reads, in what order their rings
-    /// are drawn, and the providers that have settings of their own.
-    private var accountsBlock: some View {
-        SettingsBlock(title: L10n.t("Accounts")) {
-            VStack(alignment: .leading, spacing: 12) {
-                if needsSetup { setupNote }
-
-                SettingsItem(title: L10n.t("Ring order"),
-                            detail: preferences.ringOrder.explanation) {
-                    Picker("", selection: $preferences.ringOrder) {
-                        ForEach(RingOrder.allCases) { Text($0.title).tag($0) }
+    private var accountToolbar: some View {
+        HStack(spacing: 12) {
+            HStack(spacing: 6) {
+                Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                TextField(L10n.t("Search accounts and models"), text: $accountQuery)
+                    .textFieldStyle(.plain)
+                if !accountQuery.isEmpty {
+                    Button { accountQuery = "" } label: {
+                        Image(systemName: "xmark.circle.fill")
                     }
-                    .labelsHidden()
-                    .pickerStyle(.segmented)
-                    .fixedSize()
-                    // The control names itself: what the mode it is set to
-                    // actually does, said where the pointer is.
-                    .help(preferences.ringOrder.explanation)
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(L10n.t("Clear search"))
                 }
-                SettingsNote(text: listOrderFooter)
+            }
+            .padding(9)
+            .background(SettingsPalette.card, in: RoundedRectangle(cornerRadius: 9))
+            .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(SettingsPalette.hairline))
 
-                SettingsHairline()
+            if !notConnected.isEmpty && !connected.isEmpty && query.isEmpty {
+                Button { showsCatalog.toggle() } label: {
+                    Label(showsCatalog ? L10n.t("Close list") : L10n.t("Add to panel"),
+                          systemImage: showsCatalog ? "chevron.up" : "plus")
+                }
+                .buttonStyle(.borderedProminent)
+            }
+        }
+        .padding(.horizontal, 26)
+        .padding(.top, 14)
+    }
 
-                SettingsGroupLabel(title: L10n.t("Connected"))
-                ForEach(connected) { account in
+    private var query: String { accountQuery.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    private func matches(_ provider: ProviderSummary) -> Bool {
+        query.isEmpty || provider.name.localizedStandardContains(query)
+            || preferences.nickname(for: provider.id)?.localizedStandardContains(query) == true
+            || provider.runtimeName?.localizedStandardContains(query) == true
+    }
+
+    private var accountsBlock: some View {
+        let tracked = connected.filter(matches)
+        let available = notConnected.filter(matches)
+        return VStack(alignment: .leading, spacing: 10) {
+            Color.clear.frame(height: 0).id("accountStart")
+            if tracked.isEmpty && available.isEmpty && !query.isEmpty {
+                ContentUnavailableView.search(text: query)
+            }
+            if !available.isEmpty && (showsCatalog || connected.isEmpty || !query.isEmpty) {
+                accountHeading(L10n.t("Available to add"), count: available.count)
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 205), spacing: 8)], spacing: 8) {
+                    ForEach(available) { account in
+                        CompactAccountRow(provider: account, preferences: preferences,
+                                          signOut: signOut, signIn: signIn) {
+                            connect(account.id)
+                            showsCatalog = false
+                            accountQuery = ""
+                            addedID = account.id
+                        }
+                    }
+                }
+                SettingsNote(text: L10n.t("Most accounts are read from a tool already signed in on this Mac. DeepSeek and MiniMax sign in through a Leftover window instead, and signing out here clears only that session."))
+            }
+            if !tracked.isEmpty {
+                accountHeading(L10n.t("Monitoring"), count: tracked.count)
+                if query.isEmpty && tracked.count > 1 {
+                    DisclosureGroup {
+                        SettingsItem(title: L10n.t("Ring order"),
+                                    detail: preferences.ringOrder.explanation) {
+                            Picker("", selection: $preferences.ringOrder) {
+                                ForEach(RingOrder.allCases) { Text($0.title).tag($0) }
+                            }
+                            .labelsHidden()
+                            .pickerStyle(.segmented)
+                            .fixedSize()
+                            // The control names itself: what the mode it is set to
+                            // actually does, said where the pointer is.
+                            .help(preferences.ringOrder.explanation)
+                        }
+                        SettingsNote(text: listOrderFooter)
+                    } label: {
+                        Label(L10n.t("Ring order") + " · " + preferences.ringOrder.title, systemImage: "arrow.up.arrow.down")
+                            .font(.callout)
+                    }
+                }
+                ForEach(tracked) { account in
                     AccountRow(provider: account, preferences: preferences,
                                signOut: signOut, signIn: signIn,
                                switchAccount: switchAccount, retry: retry,
-                               refresh: { usageStore?.reevaluate(providerID: $0) },
-                               isOrderable: true,
+                               refresh: { id in
+                                   if UsageSource(rawValue: id) != nil {
+                                       usageStore?.providerContextChanged(providerID: id, applying: {})
+                                   } else {
+                                       usageStore?.reevaluate(providerID: id)
+                                   }
+                               },
+                               isOrderable: query.isEmpty,
                                drag: drag,
                                cursorRefresh: cursorRefresh,
                                onDrop: { cursorRefresh += 1 },
                                takePlaceOf: { move($0, onto: account.id) },
                                didConnect: { connect(account.id) })
+                        .id(account.id)
                 }
-                if connected.isEmpty {
-                    SettingsNote(text: L10n.t("Nothing is connected yet, so the panel is empty."))
-                }
-                // Beside the switches it explains, not stranded at the end of
-                // the block.
-                SettingsNote(text: L10n.t("Most accounts are read from a tool already signed in on this Mac. DeepSeek and MiniMax sign in through a Leftover window instead, and signing out here clears only that session."))
-
-                // Absent rather than empty when everything is on: a titled,
-                // empty group reads as something having failed to load.
-                if !notConnected.isEmpty {
-                    SettingsHairline()
-                    SettingsGroupLabel(title: L10n.t("Not connected"))
-
-                    // A tile each, three to a row. Stacked, eighteen tools
-                    // that Leftover does not read were eighteen rows of the
-                    // same sentence, and the page was twice as long as the
-                    // accounts it is about.
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3),
-                              spacing: 8) {
-                        ForEach(notConnected) { account in
-                            CompactAccountRow(provider: account, preferences: preferences,
-                                              signOut: signOut, signIn: signIn,
-                                              didConnect: { connect(account.id) })
-                        }
-                    }
-
-                    // Says what switching one back on will do, which is the
-                    // only question this group raises.
-                    SettingsNote(text: L10n.t("Switch one on and it joins the end of the list above."))
-                }
-
+            }
+            if needsSetup && query.isEmpty {
+                DisclosureGroup(L10n.t("Connection help")) { setupNote }
             }
         }
-        // A row switched off jumps from one group to the other. Scoped to
-        // that one value so nothing else on the page inherits an animation.
-        .animation(.snappy(duration: 0.25), value: preferences.connectedProviders)
-        .animation(.snappy(duration: 0.25), value: preferences.disabledModels)
+    }
+
+    private func accountHeading(_ title: String, count: Int) -> some View {
+        HStack(spacing: 8) {
+            Text(title).font(.system(size: 15, weight: .semibold))
+            Text(verbatim: String(count))
+                .font(.caption.weight(.semibold)).monospacedDigit()
+                .padding(.horizontal, 7).padding(.vertical, 2)
+                .background(preferences.accentColor.color.opacity(0.13), in: Capsule())
+        }
+        .accessibilityElement(children: .combine)
     }
 
     /// The app's own settings: how it looks, what language it speaks, and what
@@ -412,12 +472,12 @@ struct SettingsView: View {
                         .pickerStyle(.menu)
                         .frame(width: 220)
                     }
-                    SettingsCardDivider()
-                    SettingsCardRow(title: L10n.t("Show what is left")) {
-                        Toggle("", isOn: $preferences.menuBarShowsRemaining)
-                            .labelsHidden()
-                            .toggleStyle(.switch)
-                    }
+                }
+                SettingsCardDivider()
+                SettingsCardRow(title: L10n.t("Show what is left")) {
+                    Toggle("", isOn: $preferences.menuBarShowsRemaining)
+                        .labelsHidden()
+                        .toggleStyle(.switch)
                 }
             }
             SettingsNote(text: L10n.t("Most used follows whichever limit is closest to running out."))
@@ -727,14 +787,6 @@ final class DragState {
     var id: String?
 }
 
-/// One provider: whether Leftover reads it, whose account that is, and where
-/// to go if there is nothing to read.
-/// A tool Leftover knows about but does not read: its name, its mark, and
-/// the switch that starts reading it.
-///
-/// A tile rather than a row. Eighteen of these stacked were eighteen rows
-/// saying the same thing — signed out, nothing read — and the page was twice
-/// as long as the accounts it was about.
 private struct CompactAccountRow: View {
     let provider: ProviderSummary
     @ObservedObject var preferences: Preferences
@@ -742,34 +794,33 @@ private struct CompactAccountRow: View {
     let signIn: (String) -> Bool
     let didConnect: () -> Void
 
+    @State private var hovering = false
+
     var body: some View {
-        HStack(spacing: 8) {
-            ProviderGlyphView(glyph: provider.glyph, size: 14)
-                .accessibilityHidden(true)
-            Text(provider.name)
-                .font(.system(size: 12))
-                .lineLimit(1)
-                .truncationMode(.middle)
-            Spacer(minLength: 4)
-            Toggle("", isOn: connectionBinding(for: provider, preferences: preferences,
-                                               signIn: signIn, signOut: signOut,
-                                               didConnect: didConnect))
-                .labelsHidden()
-                .toggleStyle(.switch)
-                .controlSize(.small)
-                .help(provider.localModel != nil
-                      ? L10n.t("Show or hide this model in the panel.")
-                      : L10n.t("Switch on to sign in and read \(provider.name) again."))
+        Button {
+            connectionBinding(for: provider, preferences: preferences, signIn: signIn,
+                              signOut: signOut, didConnect: didConnect).wrappedValue = true
+        } label: {
+            HStack(spacing: 10) {
+                ProviderGlyphView(glyph: provider.glyph, size: 20).accessibilityHidden(true)
+                Text(preferences.nickname(for: provider.id) ?? provider.name)
+                    .font(.system(size: 12.5, weight: .medium))
+                    .lineLimit(1).truncationMode(.middle)
+                Spacer(minLength: 0)
+                Image(systemName: "plus.circle.fill").foregroundStyle(preferences.accentColor.color)
+            }
+            .padding(12)
+            .background(SettingsPalette.card, in: RoundedRectangle(cornerRadius: 10))
+            .overlay {
+                RoundedRectangle(cornerRadius: 10)
+                    .strokeBorder(hovering ? preferences.accentColor.color : SettingsPalette.hairline)
+            }
+            .contentShape(Rectangle())
         }
-        .padding(10)
-        .background {
-            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .fill(SettingsPalette.card)
-        }
-        .overlay {
-            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .strokeBorder(SettingsPalette.hairline, lineWidth: 1)
-        }
+        .buttonStyle(.plain)
+        .onHover { hovering = $0 }
+        .help(provider.localModel != nil ? L10n.t("Show or hide this model in the panel.")
+              : L10n.t("Switch on to sign in and read \(provider.name) again."))
     }
 }
 
@@ -781,6 +832,7 @@ private struct CompactAccountRow: View {
 /// read it opens the sign-in there and then, which is the point of managing
 /// this from one place. Switching off is a real sign-out: it forgets the
 /// readings as well as stopping the next one.
+@MainActor
 private func connectionBinding(for provider: ProviderSummary,
                                preferences: Preferences,
                                signIn: @escaping (String) -> Bool,
@@ -861,13 +913,13 @@ private struct AccountRow: View {
                 // blank to hit, and none of the three do anything else. The
                 // buttons and the switch stay out — a drag would compete.
                 HStack(spacing: 10) {
-                    if isOrderable { handle }
+                    if isOrderable { handle } else { Color.clear.frame(width: 12, height: 12) }
 
                     ProviderGlyphView(glyph: provider.glyph, size: 16)
                         .foregroundStyle(isConnected ? .primary : .tertiary)
 
                     Text(displayName)
-                        .font(.system(size: 12.5))
+                        .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(isConnected ? .primary : .secondary)
                 }
                 // Without this only the drawn pixels are grabbable, and the
@@ -898,7 +950,7 @@ private struct AccountRow: View {
                 }
                 .help(isOrderable
                       ? L10n.t("Drag to reorder. The panel shows the rings in this order.")
-                      : L10n.t("Switch this on to give it a ring in the panel."))
+                      : displayName)
                 // Two mechanisms, neither of which covers both halves.
                 // `pointerStyle` draws the hand on an ordinary hover but cannot
                 // re-evaluate under a pointer that has not moved, which is the
@@ -1098,7 +1150,11 @@ private struct AccountRow: View {
     @ViewBuilder
     private var detail: some View {
         VStack(alignment: .leading, spacing: 6) {
-            accountDetail
+            if let source = UsageSource(rawValue: provider.id) {
+                UsageSourceSettings(source: source) { refresh(provider.id) }
+            } else {
+                accountDetail
+            }
             
             // Antigravity limit dropdown
             if isConnected, provider.id == AntigravityProfile.defaultID {

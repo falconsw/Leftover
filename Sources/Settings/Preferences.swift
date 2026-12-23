@@ -713,7 +713,7 @@ final class Preferences: ObservableObject {
             // Absence from the old off-list means on — for providers that
             // off-list could have named. MiniMax did not exist then, so
             // missing from it is not a choice to show it.
-            if providerID == "minimax" { return false }
+            if providerID == "minimax" || UsageSource(rawValue: providerID) != nil { return false }
             return !hidden.contains(providerID)
         }
         return Self.isDefaultOnFamily(providerID)
@@ -771,6 +771,7 @@ final class Preferences: ObservableObject {
             connectedProviders = discovered
                 .subtracting(hidden.filter { !Self.isModelCell($0) })
                 .subtracting(["minimax"])
+                .subtracting(UsageSource.allCases.map(\.rawValue))
             seenProviders = discovered
             pendingHidden = nil
             return

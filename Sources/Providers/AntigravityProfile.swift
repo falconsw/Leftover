@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 
 /// One Google Antigravity configuration directory, and so one account.
 ///
@@ -106,7 +106,9 @@ struct AntigravityProfile: Equatable, Hashable {
 
     var signInRoute: SignInRoute {
         guard let slug else {
-            return .openApp(bundleID: "com.google.antigravity", name: "Antigravity")
+            let ide = "com.google.antigravity-ide"
+            let installed = NSWorkspace.shared.urlForApplication(withBundleIdentifier: ide) != nil
+            return .openApp(bundleID: installed ? ide : "com.google.antigravity", name: "Antigravity")
         }
         return .guidance(L10n.t("Sign in to Antigravity in ~/.gemini/antigravity-\(slug) to read your usage"))
     }

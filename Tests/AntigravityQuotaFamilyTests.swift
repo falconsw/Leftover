@@ -5,6 +5,29 @@ import XCTest
 /// number, and a family that reported nothing must say so.
 final class AntigravityQuotaFamilyTests: XCTestCase {
 
+    func testCLIUsageReadsStructuredBucketsWithoutRoundingTheTextSummary() throws {
+        let json = """
+        {"status":"SUCCESS","response":"100%","command":{"name":"usage","data":{"groups":[
+            {"name":"Gemini Models","buckets":[
+                {"id":"gemini-weekly","name":"Weekly Limit Remaining","window":"weekly","remaining_fraction":0.998,"reset_time":"2026-12-29T13:01:56Z"},
+                {"id":"gemini-5h","name":"Five Hour Limit Remaining","window":"5h","remaining_fraction":1}
+            ]},
+            {"name":"Claude and GPT models","buckets":[
+                {"id":"3p-5h","window":"5h","remaining_fraction":0.4}
+            ]}
+        ]}}}
+        """
+        let windows = AntigravityQuotaParser.cliWindows(Data(json.utf8))
+        XCTAssertEqual(windows.map(\.id), ["gemini-5h", "gemini-weekly", "3p-5h"])
+        let weekly = try XCTUnwrap(windows.first { $0.id == "gemini-weekly" })
+        XCTAssertEqual(try XCTUnwrap(weekly.usedFraction), 0.002, accuracy: 0.00001)
+        XCTAssertEqual(Percent.menuLabel(used: 0.00184, remaining: false, locale: Locale(identifier: "tr")), "%0.2")
+        XCTAssertEqual(Percent.menuLabel(used: 0.00184, remaining: true, locale: Locale(identifier: "en")), "99.8%")
+        XCTAssertNotNil(weekly.resetsAt)
+        XCTAssertEqual(weekly.duration, 604800)
+        XCTAssertTrue(AntigravityQuotaParser.cliWindows(Data(json.replacingOccurrences(of: "SUCCESS", with: "ERROR").utf8)).isEmpty)
+    }
+
     private func window(_ id: String, _ group: String, _ label: String, used: Double?) -> LimitWindow {
         LimitWindow(id: id, group: group, label: label, usedFraction: used,
                     duration: id.hasSuffix("-weekly") ? 7 * 86400 : 5 * 3600)

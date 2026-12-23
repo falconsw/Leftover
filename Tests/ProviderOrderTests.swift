@@ -130,6 +130,20 @@ final class ProviderOrderTests: XCTestCase {
                                 weeklyID: weeklyHeadline ? "session" : "weekly_all")
     }
 
+    @MainActor
+    func testMenuBarKeepsPinnedAccountVisibleAndDefaultsToHighestUsage() {
+        let model = PanelModel()
+        model.snapshots = [cell("missing", session: nil), cell("low", session: 0.2),
+                           cell("high", session: 0.8)]
+        XCTAssertEqual(model.menuBarSelection(preferredID: "low")?.id, "low")
+        XCTAssertEqual(model.menuBarSelection(preferredID: "missing")?.id, "missing")
+        XCTAssertEqual(model.menuBarSelection(preferredID: nil)?.id, "high")
+        model.snapshots = [cell("missing", session: nil)]
+        XCTAssertEqual(model.menuBarSelection(preferredID: nil)?.id, "missing")
+        model.snapshots = []
+        XCTAssertNil(model.menuBarSelection(preferredID: nil))
+    }
+
     private func ordered(_ snapshots: [ProviderSnapshot]) -> [String] {
         ProviderOrder.byRemainingUsage(snapshots).map(\.id)
     }
@@ -305,4 +319,29 @@ final class ProviderOrderTests: XCTestCase {
 
 
 
+}
+
+extension ProviderOrderTests {
+    func testLimitPairOrdersByDurationAndPreservesOtherLimits() throws {
+        let short = LimitWindow(id: "secondary", label: "Short", usedFraction: 0, duration: 18000)
+        let week = LimitWindow(id: "weekly_all", label: "Week", usedFraction: 0.6, duration: 604800)
+        let scoped = LimitWindow(id: "weekly_opus", label: "Opus", usedFraction: 0.7, duration: 604800)
+        let pair = try XCTUnwrap(LimitPair([scoped, week, short]))
+        XCTAssertEqual(pair.left.id, short.id)
+        XCTAssertEqual(pair.right.id, week.id)
+        XCTAssertFalse(pair.includes(scoped))
+        XCTAssertNil(LimitPair([short, scoped]))
+        XCTAssertNil(LimitPair([short]))
+        XCTAssertNil(LimitPair([short, LimitWindow(id: "month", label: "Monthly", usedFraction: 0.3, duration: 2592000)]))
+        XCTAssertNil(LimitPair([short, LimitWindow(id: "other", group: "other", label: "Weekly", usedFraction: 0.2, duration: 604800)]))
+    }
+
+    func testRateLimitDeadlineUsesProviderDelay() throws {
+        let now = Date(timeIntervalSince1970: 1000)
+        let failure = ReadingFailure(snapshot: cell("claude", session: 0.08),
+                                     error: UsageProviderError.rateLimited(retryAfter: 240), now: now)
+        XCTAssertEqual(failure.retryAt, now.addingTimeInterval(240))
+        let timeout = ReadingFailure(snapshot: failure.snapshot, error: UsageProviderError.timedOut)
+        XCTAssertNil(timeout.retryAt)
+    }
 }

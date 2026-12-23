@@ -76,7 +76,7 @@ enum CursorUsage {
                                        usedFraction: models, resetsAt: resetsAt,
                                        duration: duration))
         }
-        if let api = percent(plan["apiPercentUsed"]), api > 0 {
+        if let api = percent(plan["apiPercentUsed"]), api > 0 || windows.contains(where: { $0.id == "auto" }) {
             windows.append(LimitWindow(id: "api", label: L10n.t("API usage"),
                                        usedFraction: api, resetsAt: resetsAt,
                                        duration: duration))

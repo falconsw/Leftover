@@ -5,6 +5,17 @@ import Combine
 /// display choices that shape them.
 @MainActor
 final class PanelModel: ObservableObject {
+    @Published var failures: [String: ReadingFailure] = [:]
+    @Published var needsRenewal: Set<String> = []
+    @Published var hiddenDepleted: Set<String> = []
+
+    var menuProviders: [ProviderSnapshot] {
+        let visible = snapshots.filter { $0.kind == .usage }
+        let existing = Set(visible.map(\.id)).union(hiddenDepleted)
+        let absent = failures.values.map(\.snapshot).filter { !existing.contains($0.id) }
+        return visible + absent.sorted { $0.id < $1.id }
+    }
+
     @Published var snapshots: [ProviderSnapshot] = []
     /// Per runtime, so Ollama's relay switching off clears its own readings
     /// and nobody else's.
@@ -49,6 +60,13 @@ final class PanelModel: ObservableObject {
                 MainActor.assumeIsolated { self?.now = Date() }
             }
             .store(in: &cancellables)
+    }
+
+    /// Keep a pinned account selected even when the latest attempt returned no quota.
+    func menuBarSelection(preferredID: String?) -> ProviderSnapshot? {
+        let providers = menuProviders
+        return providers.first { $0.id == preferredID }
+            ?? providers.max { ($0.usedFraction ?? -1) < ($1.usedFraction ?? -1) }
     }
 
     func setLocalMetricsEnabled(_ enabled: Bool) {
@@ -113,5 +131,48 @@ final class PanelModel: ObservableObject {
 
     func activity(for providerID: String) -> ActivitySummary? {
         ActivitySummary(sessions: sessions[providerID] ?? [])
+    }
+}
+
+struct ReadingIssue {
+    enum Action { case refresh, authorize, login }
+    let message: String
+    let action: Action
+}
+
+extension PanelModel {
+    func readingIssue(for snapshot: ProviderSnapshot) -> ReadingIssue? {
+        let failure = failures[snapshot.id]
+        let latest = failure?.snapshot ?? snapshot
+        if latest.status == .needsAuth, let source = UsageSource(rawValue: snapshot.id) {
+            return ReadingIssue(message: source.hasKey ? L10n.t("Check the key and its reporting permissions.") : source.guidance,
+                                action: .login)
+        }
+        if latest.status == .accessDenied {
+            return ReadingIssue(message: L10n.t("macOS blocked access to the saved login."), action: .authorize)
+        }
+        if needsRenewal.contains(snapshot.id) || failure?.reason == .expired {
+            return ReadingIssue(message: L10n.t("Your session expired. Sign in again."), action: .login)
+        }
+        if failure?.reason == .limited {
+            return ReadingIssue(message: L10n.t("Too many requests. Try again later."), action: .refresh)
+        }
+        if failure?.reason == .timeout {
+            return ReadingIssue(message: L10n.t("The request timed out."), action: .refresh)
+        }
+        switch latest.status {
+        case .needsAuth, .signedOutByOwner:
+            return ReadingIssue(message: latest.statusMessage ?? L10n.t("Sign in again."), action: .login)
+        case .error, .unsupported:
+            return latest.statusMessage.map { ReadingIssue(message: $0, action: .refresh) }
+        default:
+            if snapshot.hasReading && snapshot.usedFraction == nil && snapshot.meterText == nil {
+                return ReadingIssue(message: L10n.t("The main limit was missing from the response."), action: .refresh)
+            }
+            if snapshot.status.isStale && snapshot.hasReading {
+                return ReadingIssue(message: L10n.t("Showing the last successful reading."), action: .refresh)
+            }
+            return snapshot.statusMessage.map { ReadingIssue(message: $0, action: .refresh) }
+        }
     }
 }

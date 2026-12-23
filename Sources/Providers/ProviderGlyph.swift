@@ -48,6 +48,7 @@ enum ProviderGlyph: String, Codable, Equatable {
     case qoder
     case qianwenAI = "qianwenai"
     case higgsfield
+    case openRouter, jetBrains, warp, cline
 
     /// If an asset with this name is in the bundle it wins over the traced
     /// outline — drop a PDF/SVG export from Figma in and it is picked up.
@@ -66,6 +67,7 @@ enum ProviderGlyph: String, Codable, Equatable {
     /// glyph's ink to the same extent as Claude's.
     var opticalScale: CGFloat {
         switch self {
+        case .openRouter, .jetBrains, .warp, .cline: return 1
         case .claude: return 0.97
         case .cursor: return 0.97
         case .openai: return 0.94
@@ -128,6 +130,7 @@ enum ProviderGlyph: String, Codable, Equatable {
 
     var outline: [[CGPoint]] {
         switch self {
+        case .openRouter, .jetBrains, .warp, .cline: return []
         case .claude: return GlyphOutline.claude
         case .openai: return GlyphOutline.openai
         case .third:  return GlyphOutline.third
@@ -180,7 +183,12 @@ struct ProviderGlyphView: View {
 
     var body: some View {
         Group {
-            if let image = NSImage(named: glyph.assetName) {
+            if glyph == .jetBrains {
+                Text(verbatim: "JB").font(.system(size: size * 0.68, weight: .black, design: .rounded))
+            } else if glyph == .openRouter || glyph == .warp || glyph == .cline {
+                Image(systemName: glyph == .openRouter ? "arrow.triangle.branch" : glyph == .warp ? "terminal.fill" : "chevron.left.forwardslash.chevron.right")
+                    .resizable().scaledToFit()
+            } else if let image = NSImage(named: glyph.assetName) {
                 Image(nsImage: image)
                     .renderingMode(.template)
                     .resizable()

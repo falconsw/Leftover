@@ -107,6 +107,11 @@ actor AntigravityProvider: UsageProvider {
         // and an empty ring, while the server that would have answered sat
         // running on the same machine, never asked.
         if profile.slug == nil {
+            // The CLI uses the default account. Never apply its quota to a named profile.
+            if localQuotaOverride == nil {
+                let windows = await AntigravityBridge.cliQuota()
+                if !windows.isEmpty { return officialSnapshot(windows) }
+            }
             if let bridged = await localQuota(), !bridged.isEmpty {
                 everBridged = true
                 UserDefaults.standard.set(true, forKey: "AntigravityEverBridged")

@@ -13,7 +13,7 @@ final class MenuBarController {
     private var cancellables: Set<AnyCancellable> = []
 
     init(model: PanelModel, refresh: @escaping (String) -> Task<Void, Never>?,
-         onSettings: @escaping () -> Void, onOpen: @escaping () -> Void = {},
+         store: UsageStore? = nil, onSettings: @escaping () -> Void, onOpen: @escaping () -> Void = {},
          preferences: Preferences) {
         self.model = model
         self.onOpen = onOpen
@@ -25,7 +25,14 @@ final class MenuBarController {
         let panel = MenuBarPanel(refresh: refresh, onSettings: { [weak popover] in
             popover?.performClose(nil)
             onSettings()
-        }, preferences: preferences)
+        }, preferences: preferences, route: { [weak store] in store?.signInRoute(for: $0) },
+        authorize: { [weak store] in store?.reauthorize(providerID: $0) },
+        signIn: { [weak store, weak popover] id in
+            popover?.performClose(nil)
+            if store?.openAccountSource(providerID: id) != true { onSettings() }
+        })
+        store?.$readingFailures.assign(to: &model.$failures)
+        store?.$needsRenewal.assign(to: &model.$needsRenewal)
         let hosting = NSHostingController(rootView: AnyView(panel.environmentObject(model)))
         hosting.sizingOptions = [.preferredContentSize]
         popover.contentViewController = hosting
@@ -51,21 +58,30 @@ final class MenuBarController {
 
     /// The chosen provider's percentage, or the most used one's, in the style set in Settings.
     private func updateTitle() {
-        let usage = model.snapshots.filter { $0.kind == .usage && $0.usedFraction != nil }
-        let chosen = preferences.menuBarProviderID.flatMap { id in usage.first { $0.id == id } }
-        guard preferences.menuBarTitleStyle != .logoOnly,
-              let snapshot = chosen ?? usage.max(by: { $0.usedFraction! < $1.usedFraction! }),
-              let used = snapshot.usedFraction
-        else {
-            item.button?.title = ""
+        guard let button = item.button else { return }
+        button.font = .monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .medium)
+        guard let snapshot = model.menuBarSelection(preferredID: preferences.menuBarProviderID) else {
+            button.title = ""
+            button.toolTip = model.hiddenDepleted.isEmpty
+                ? L10n.t("Connect an assistant to get started")
+                : L10n.t("Accounts with no quota left are hidden.")
             return
         }
-        let shown = preferences.menuBarShowsRemaining ? 1 - used : used
-        let percent = Int((min(max(shown, 0), 1) * 100).rounded())
+        let issue = model.readingIssue(for: snapshot)
+        guard let used = snapshot.usedFraction else {
+            let name = preferences.menuBarTitleStyle == .namePercent ? snapshot.displayName + " " : ""
+            let indicator = snapshot.meterText ?? (model.isRefreshing(snapshot) ? "…" : "—")
+            button.title = preferences.menuBarTitleStyle == .logoOnly ? "" : " " + name + indicator
+            button.toolTip = snapshot.displayName + " · " + (issue?.message ?? snapshot.meterText ?? L10n.t("Open for details"))
+            return
+        }
+        let percent = Percent.menuLabel(used: used, remaining: preferences.menuBarShowsRemaining)
         let text = preferences.menuBarTitleStyle == .namePercent
-            ? L10n.t("\(snapshot.displayName) \(percent)%")
-            : L10n.t("\(percent)%")
-        item.button?.title = " " + text
+            ? snapshot.displayName + " " + percent : percent
+        let metric = preferences.menuBarShowsRemaining ? L10n.t("Quota left") : L10n.t("Quota used")
+        button.toolTip = "\(snapshot.displayName) · \(metric) · " + percent
+        if let issue { button.toolTip = snapshot.displayName + " · " + issue.message }
+        button.title = preferences.menuBarTitleStyle == .logoOnly ? "" : " " + text + (issue == nil ? "" : " !")
     }
 
     /// Hides the material AppKit puts behind a popover, so the panel's own
