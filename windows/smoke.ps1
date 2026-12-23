@@ -24,6 +24,9 @@ function Click($x, $y) {
 }
 
 function Assert-Panel([bool]$open, $when) {
+    # WebView2's very first start on a machine takes a while
+    $tries = if ($open) { 60 } else { 5 }
+    while ($tries-- -and [Win]::IsWindowVisible([Win]::FindWindow([NullString]::Value, 'Leftover')) -ne $open) { Start-Sleep 1 }
     if ([Win]::IsWindowVisible([Win]::FindWindow([NullString]::Value, 'Leftover')) -ne $open) {
         Save-Screen 'failed'
         throw "$when, the panel should be $(if ($open) { 'open' } else { 'closed' })"
@@ -80,6 +83,7 @@ if (!(Test-Path $exe)) { throw "not installed at $exe" }
 # As a user first opens it, with none of the tools signed in
 $app = Start-App 'first run'
 Assert-Panel $true 'After the first start'
+Start-Sleep 1
 Save-Screen 'first-run'
 $b = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
 Click ($b.Right - 100) ($b.Bottom - 60)
@@ -118,6 +122,8 @@ Stop-App $app
 foreach ($look in @(@('en', 'light'), @('tr', 'dark'))) {
     $env:LEFTOVER_DEMO = '1'; $env:LEFTOVER_LANG = $look[0]; $env:LEFTOVER_THEME = $look[1]
     $app = Start-App "demo $look"
+    Assert-Panel $true "In demo $look"
+    Start-Sleep 1
     Save-Screen "panel-$($look -join '-')"
     # A second start hands over to the first one and leaves
     $second = Start-Process $exe '--settings' -PassThru

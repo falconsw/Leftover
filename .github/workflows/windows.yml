@@ -10,7 +10,12 @@ on:
     paths:
       - 'windows/**'
       - '.github/workflows/windows.yml'
+  # With a tag, the installer built here is added to that release: for a fix to a build that failed.
   workflow_dispatch:
+    inputs:
+      tag:
+        description: Release to add the installer to
+        required: false
   # `make publish` creates the release; the installer is built from its tag and added to it.
   release:
     types: [published]
@@ -62,7 +67,7 @@ jobs:
 
   release:
     name: Add to the release
-    if: github.event_name == 'release'
+    if: github.event_name == 'release' || inputs.tag
     needs: [test, package]
     runs-on: ubuntu-latest
     permissions:
@@ -74,4 +79,4 @@ jobs:
       - run: gh release upload "$TAG" Leftover-Setup.exe --clobber -R "$GITHUB_REPOSITORY"
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.event.release.tag_name }}
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}

@@ -28,8 +28,11 @@ pub struct Payload {
 
 /// Physical centre of the tray icon, from its last click.
 static ANCHOR: Mutex<Option<(f64, f64)>> = Mutex::new(None);
+#[derive(PartialEq)]
+enum Page { Loading, Awaited, Ready }
+static PAGE: Mutex<Page> = Mutex::new(Page::Loading);
 static HIDDEN_AT: Mutex<Option<Instant>> = Mutex::new(None);
-/// When the panel last shown has its focus settled. Longer the first time, as WebView2 is still starting.
+/// When the panel last shown has its focus settled.
 static SETTLED_AT: Mutex<Option<Instant>> = Mutex::new(None);
 /// Logical height the page asked for.
 static HEIGHT: Mutex<f64> = Mutex::new(420.0);
@@ -106,14 +109,22 @@ fn lost_focus(app: &AppHandle) {
     hide(app);
 }
 
+/// At launch: once the page has drawn itself. WebView2's first start on a PC can take many seconds,
+/// and an empty white panel would stand there meanwhile.
+pub fn show_when_ready(app: &AppHandle) {
+    let mut page = lock_or_recover(&PAGE);
+    if *page == Page::Ready {
+        drop(page);
+        show(app);
+    } else {
+        *page = Page::Awaited;
+    }
+}
+
 pub fn show(app: &AppHandle) {
     let Some(w) = app.get_webview_window(LABEL) else { return };
     place(&w);
-    {
-        let mut settled = lock_or_recover(&SETTLED_AT);
-        let wait = if settled.is_none() { 3_000 } else { 500 };
-        *settled = Some(Instant::now() + Duration::from_millis(wait));
-    }
+    *lock_or_recover(&SETTLED_AT) = Some(Instant::now() + Duration::from_millis(500));
     let _ = w.show();
     let _ = w.set_focus();
     let _ = app.emit_to(LABEL, "opened", ());
@@ -197,7 +208,11 @@ pub fn panel_height(app: AppHandle, height: f64) {
         return;
     }
     *lock_or_recover(&HEIGHT) = height;
-    if let Some(w) = app.get_webview_window(LABEL) {
+    // Its first height says the page has drawn itself.
+    let before = std::mem::replace(&mut *lock_or_recover(&PAGE), Page::Ready);
+    if before == Page::Awaited {
+        show(&app);
+    } else if let Some(w) = app.get_webview_window(LABEL) {
         place(&w);
     }
 }

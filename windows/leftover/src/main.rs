@@ -347,7 +347,7 @@ fn main() {
             }
             panel::start(app.clone());
             if !silent {
-                panel::show(&app);
+                panel::show_when_ready(&app);
             }
             Ok(())
         })
