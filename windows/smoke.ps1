@@ -2,12 +2,50 @@
 # then uninstalls it. Fails if any of that does. Run by .github/workflows/windows.yml.
 param([Parameter(Mandatory)][string]$Setup, [Parameter(Mandatory)][string]$Out)
 $ErrorActionPreference = 'Stop'
-Add-Type -AssemblyName System.Drawing, System.Windows.Forms
+Add-Type -AssemblyName System.Drawing, System.Windows.Forms, UIAutomationClient, UIAutomationTypes
 Add-Type @'
 using System; using System.Runtime.InteropServices;
-public static class Dpi { [DllImport("user32.dll")] public static extern bool SetProcessDPIAware(); }
+public static class Win {
+    [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+    [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+    [DllImport("user32.dll")] public static extern void mouse_event(uint flags, uint x, uint y, uint data, UIntPtr extra);
+    [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string cls, string title);
+}
 '@
-[void][Dpi]::SetProcessDPIAware()
+[void][Win]::SetProcessDPIAware()
+
+function Click($x, $y) {
+    [void][Win]::SetCursorPos($x, $y); Start-Sleep -Milliseconds 300
+    [Win]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); [Win]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero)
+    Start-Sleep 2
+}
+
+function Assert-Panel([bool]$open, $when) {
+    if ([Win]::IsWindowVisible([Win]::FindWindow([NullString]::Value, 'Leftover')) -ne $open) {
+        Save-Screen 'failed'
+        throw "$when, the panel should be $(if ($open) { 'open' } else { 'closed' })"
+    }
+}
+
+# Clicks the first button on the screen whose name matches
+function Click-Named($pattern) {
+    $button = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::Button)
+    $top = [System.Windows.Automation.AutomationElement]::RootElement.FindAll('Children', [System.Windows.Automation.Condition]::TrueCondition)
+    $names = foreach ($w in $top) {
+        if ($w.Current.ClassName -notin 'Shell_TrayWnd', 'TopLevelWindowForOverflowXamlIsland', 'NotifyIconOverflowWindow') { continue }
+        foreach ($b in $w.FindAll('Descendants', $button)) {
+            if ($b.Current.Name -match $pattern -and !$b.Current.BoundingRectangle.IsEmpty) {
+                $r = $b.Current.BoundingRectangle
+                Click ([int]($r.X + $r.Width / 2)) ([int]($r.Y + $r.Height / 2))
+                return
+            }
+            $b.Current.Name
+        }
+    }
+    Save-Screen 'failed'
+    throw "no button like '$pattern' among: $($names -join ' | ')"
+}
 
 function Save-Screen($name) {
     $b = [System.Windows.Forms.SystemInformation]::VirtualScreen
@@ -39,7 +77,20 @@ if (!(Test-Path $exe)) { throw "not installed at $exe" }
 
 # As a user first opens it, with none of the tools signed in
 $app = Start-App 'first run'
+Assert-Panel $true 'After the first start'
 Save-Screen 'first-run'
+$b = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
+Click ($b.Right - 100) ($b.Bottom - 60)
+Assert-Panel $true 'After a click inside it'
+Click 8 8
+Assert-Panel $false 'After a click elsewhere'
+Click-Named 'Show Hidden Icons'
+Save-Screen 'tray'
+Click-Named '^Leftover'
+Assert-Panel $true 'After a click on the tray icon'
+Save-Screen 'from-tray'
+Click 8 8
+Assert-Panel $false 'After a second click elsewhere'
 Stop-App $app
 
 foreach ($look in @(@('en', 'light'), @('tr', 'dark'))) {

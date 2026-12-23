@@ -29,6 +29,8 @@ pub struct Payload {
 /// Physical centre of the tray icon, from its last click.
 static ANCHOR: Mutex<Option<(f64, f64)>> = Mutex::new(None);
 static HIDDEN_AT: Mutex<Option<Instant>> = Mutex::new(None);
+/// When the panel last shown has its focus settled. Longer the first time, as WebView2 is still starting.
+static SETTLED_AT: Mutex<Option<Instant>> = Mutex::new(None);
 /// Logical height the page asked for.
 static HEIGHT: Mutex<f64> = Mutex::new(420.0);
 
@@ -68,7 +70,7 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
         .build()?;
     let handle = app.clone();
     window.on_window_event(move |event| match event {
-        WindowEvent::Focused(false) if !crate::demo() => hide(&handle),
+        WindowEvent::Focused(false) if !crate::demo() => lost_focus(&handle),
         // Alt+F4 hides it like a click outside; only Quit ends the app.
         WindowEvent::CloseRequested { api, .. } => {
             api.prevent_close();
@@ -76,12 +78,42 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
         }
         _ => {}
     });
+    #[cfg(windows)]
+    round_corners(&window);
     Ok(())
+}
+
+/// Windows 11 rounds a window with a title bar by itself; one without has to ask. 10 ignores it.
+#[cfg(windows)]
+fn round_corners(w: &WebviewWindow) {
+    use windows::Win32::Foundation::HWND;
+    use windows::Win32::Graphics::Dwm::{DwmSetWindowAttribute, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_ROUND};
+    if let Ok(hwnd) = w.hwnd() {
+        let round = DWMWCP_ROUND;
+        unsafe {
+            let _ = DwmSetWindowAttribute(HWND(hwnd.0 as _), DWMWA_WINDOW_CORNER_PREFERENCE, &round as *const _ as _, std::mem::size_of_val(&round) as u32);
+        }
+    }
+}
+
+/// Opening the panel passes the focus around for a moment: to the web view inside it, or straight back
+/// to another program when Windows does not let this one take it. That is not a click elsewhere, so a
+/// panel only just opened stays.
+fn lost_focus(app: &AppHandle) {
+    if lock_or_recover(&SETTLED_AT).is_some_and(|at| Instant::now() < at) {
+        return;
+    }
+    hide(app);
 }
 
 pub fn show(app: &AppHandle) {
     let Some(w) = app.get_webview_window(LABEL) else { return };
     place(&w);
+    {
+        let mut settled = lock_or_recover(&SETTLED_AT);
+        let wait = if settled.is_none() { 3_000 } else { 500 };
+        *settled = Some(Instant::now() + Duration::from_millis(wait));
+    }
     let _ = w.show();
     let _ = w.set_focus();
     let _ = app.emit_to(LABEL, "opened", ());
