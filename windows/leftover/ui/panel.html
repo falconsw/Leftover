@@ -110,6 +110,8 @@ const $ = id => document.getElementById(id);
 let data = null, glyphs = {}, selected = null;
 /** Rows being read again: id → the reading time it had when asked. */
 const asked = new Map();
+/** The Refresh button is at work. */
+let refreshing = false;
 
 const t = (key, ...args) => translate(TR, data.lang, key, args);
 const RING = 2 * Math.PI * 11.2;
@@ -188,6 +190,7 @@ function render() {
   for (const [id, at] of asked) {
     const row = data.rows.find(r => r.id === id);
     if (!row || row.fetched_at !== at) asked.delete(id);
+    if (!asked.size) refreshing = false;
   }
   const rows = data.rows;
   if (!rows.some(r => r.id === selected)) {
@@ -210,8 +213,8 @@ function render() {
     `<div class="empty"><strong>${t('No accounts found yet')}</strong>${t('Sign in to Claude Code, Codex, Cursor, GitHub CLI or another supported tool on this PC and it appears here by itself.')}</div>`;
   $('settings').lastElementChild.textContent = t('Settings');
   $('quit').lastElementChild.textContent = t('Quit');
-  $('refresh').lastElementChild.textContent = t(asked.size ? 'Reading…' : 'Refresh');
-  $('refresh').disabled = asked.size > 0;
+  $('refresh').lastElementChild.textContent = t(refreshing ? 'Reading…' : 'Refresh');
+  $('refresh').disabled = refreshing;
   fit();
 }
 
@@ -227,12 +230,14 @@ function fit() {
 }
 
 function refresh() {
-  if (!data?.rows.length || asked.size) return;
+  if (!data || refreshing) return;
+  refreshing = true;
   for (const row of data.rows) asked.set(row.id, row.fetched_at);
-  for (const provider of new Set(data.rows.map(r => r.provider))) invoke('refresh', { provider });
+  // Every tool that is switched on, not only the rows here: one may have been signed in to just now.
+  invoke('refresh');
   render();
   // A provider inside its own minimum interval answers with the reading it already has.
-  setTimeout(() => { asked.clear(); render(); }, 6000);
+  setTimeout(() => { refreshing = false; asked.clear(); render(); }, asked.size ? 6000 : 2500);
 }
 
 $('cells').addEventListener('click', e => {

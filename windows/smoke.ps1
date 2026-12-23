@@ -10,6 +10,8 @@ public static class Win {
     [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
     [DllImport("user32.dll")] public static extern void mouse_event(uint flags, uint x, uint y, uint data, UIntPtr extra);
     [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
+    [StructLayout(LayoutKind.Sequential)] public struct Rect { public int Left, Top, Right, Bottom; }
+    [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out Rect r);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string cls, string title);
 }
 '@
@@ -89,6 +91,26 @@ Save-Screen 'tray'
 Click-Named '^Leftover'
 Assert-Panel $true 'After a click on the tray icon'
 Save-Screen 'from-tray'
+
+# A tool that starts being used while the panel is open. WorkBuddy's database needs no account.
+$db = Join-Path $env:USERPROFILE '.workbuddy/workbuddy.db'
+New-Item -ItemType Directory -Force (Split-Path $db) | Out-Null
+@'
+import sqlite3, sys, time
+c = sqlite3.connect(sys.argv[1])
+c.execute("CREATE TABLE session_usage(session_id TEXT, used INTEGER, size INTEGER, updated_at INTEGER, credit_json TEXT)")
+c.execute("INSERT INTO session_usage VALUES ('s1', 84000, 200000, ?, '{\"t1\": 1.5}')", (int(time.time() * 1000),))
+c.commit()
+'@ | python - $db
+if ($LASTEXITCODE) { throw 'no sample database' }
+$r = New-Object Win+Rect
+[void][Win]::GetWindowRect([Win]::FindWindow([NullString]::Value, 'Leftover'), [ref]$r)
+Click ([int](($r.Left + $r.Right) / 2)) ($r.Bottom - 22)   # Refresh
+Start-Sleep 3
+Save-Screen 'reading'
+$reading = Get-Content (Join-Path $env:APPDATA 'leftover/workbuddy-usage.json') -Raw | ConvertFrom-Json
+if ($reading.status -ne 'ok' -or [math]::Abs($reading.windows[0].used - 0.42) -gt 0.001) { throw "WorkBuddy was not read: $($reading | ConvertTo-Json -Depth 5)" }
+
 Click 8 8
 Assert-Panel $false 'After a second click elsewhere'
 Stop-App $app

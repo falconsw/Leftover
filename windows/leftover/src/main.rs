@@ -186,8 +186,8 @@ pub fn refresh_all(app: &AppHandle) {
 }
 
 #[tauri::command]
-fn refresh(app: AppHandle, provider: String) {
-    refresh_provider(&app, &provider);
+fn refresh(app: AppHandle) {
+    refresh_all(&app);
 }
 
 /// None follows Windows.
