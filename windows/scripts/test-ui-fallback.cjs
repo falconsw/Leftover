@@ -8,7 +8,7 @@ const {test} = require('node:test');
 // without the key threw there and left the card unopened: pt-BR had no `updated`, the line under a
 // stale reading, so a stale Codex or Antigravity ring showed nothing on hover in Portuguese. A
 // missing string has to fall back to English, as the Mac's catalog does, not fail.
-const html = readFileSync(path.join(__dirname, '../codenotch/ui/notch.html'), 'utf8');
+const html = readFileSync(path.join(__dirname, '../leftover/ui/notch.html'), 'utf8');
 const source = html.slice(html.indexOf("let uiLang='en';"), html.indexOf('function setUiLanguage'));
 const ctx = vm.runInNewContext(source + '; ({UI, setLang: l => { uiLang = l; }, ui})');
 

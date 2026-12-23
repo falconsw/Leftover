@@ -8,7 +8,7 @@ const { join } = require('node:path');
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
 
-const SIDECAR = join(__dirname, 'codenotch', 'qoder-usage.cjs');
+const SIDECAR = join(__dirname, 'leftover', 'qoder-usage.cjs');
 
 // A stand-in for @qoder-ai/qoder-agent-sdk: the real daemon needs a signed-in qodercli, and a
 // usage test must not spawn inference or touch the network.

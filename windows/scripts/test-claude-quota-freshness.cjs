@@ -2,7 +2,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
 const assert=require('node:assert/strict');
-const html=fs.readFileSync(process.argv[2]||path.join(__dirname,'../codenotch/ui/notch.html'),'utf8');
+const html=fs.readFileSync(process.argv[2]||path.join(__dirname,'../leftover/ui/notch.html'),'utf8');
 for(const [,script] of html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)) new vm.Script(script);
 function block(start,end){
   assert.equal(html.split(start).length,2);

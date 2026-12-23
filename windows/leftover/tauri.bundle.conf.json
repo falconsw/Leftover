@@ -1,0 +1,7 @@
+{
+  "bundle": {
+    "resources": {
+      "../target/hook/release/leftover-hook.exe": "leftover-hook.exe"
+    }
+  }
+}

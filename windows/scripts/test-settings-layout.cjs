@@ -33,7 +33,7 @@ test('Settings keeps translated controls reachable at Windows display scales and
           window: { getCurrentWindow: () => ({ close: async () => {} }) },
         };
       });
-      await page.goto(pathToFileURL(path.join(__dirname, '../codenotch/ui/settings.html')).href);
+      await page.goto(pathToFileURL(path.join(__dirname, '../leftover/ui/settings.html')).href);
       await page.waitForFunction(() => !document.documentElement.classList.contains('booting'));
       for (const viewport of [{ width: 680, height: 520 }, { width: 560, height: 400 }, { width: 960, height: 640 }, { width: 560, height: 328 }]) {
         await page.setViewportSize(viewport);

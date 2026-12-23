@@ -4,7 +4,7 @@ const vm=require('node:vm');
 const assert=require('node:assert/strict');
 const {test}=require('node:test');
 
-const html=readFileSync(join(__dirname,'../codenotch/ui/notch.html'),'utf8');
+const html=readFileSync(join(__dirname,'../leftover/ui/notch.html'),'utf8');
 function section(start,end){
   const from=html.indexOf(start),to=html.indexOf(end,from);
   assert.ok(from>=0&&to>from,`missing ${start}`);
@@ -25,24 +25,24 @@ function pointerPage(isLinux=true){
 
 test('Linux entering cancels a pending hide and opens the notch',()=>{
   const {context,calls}=pointerPage();
-  context.window.codenotchPointer(true);
+  context.window.leftoverPointer(true);
   assert.equal(context.pointerIn,true);
   assert.deepEqual(calls,[['cancel',17],['open']]);
 });
 test('Linux leaving closes the card and schedules folding',()=>{
   const {context,calls}=pointerPage();
-  context.window.codenotchPointer(false);
+  context.window.leftoverPointer(false);
   assert.equal(context.pointerIn,false);
   assert.deepEqual(calls,[['handle',null],['cancel',17],['close'],['fold']]);
 });
 test('leaving during a drag does not close or fold the notch',()=>{
   const {context,calls}=pointerPage();
   context.dragging=true;
-  context.window.codenotchPointer(false);
+  context.window.leftoverPointer(false);
   assert.deepEqual(calls,[]);
 });
 test('the GTK pointer entry point is not installed on Windows',()=>{
-  assert.equal(pointerPage(false).context.window.codenotchPointer,undefined);
+  assert.equal(pointerPage(false).context.window.leftoverPointer,undefined);
 });
 
 const contour=section('const isLinux=','/* Colour ramp');

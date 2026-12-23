@@ -3,7 +3,7 @@ const {join}=require('node:path');
 const vm=require('node:vm');
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const notch=readFileSync(join(__dirname,'codenotch/ui/notch.html'),'utf8');
+const notch=readFileSync(join(__dirname,'leftover/ui/notch.html'),'utf8');
 function cells(usage){
   const start=notch.indexOf('function claudeCells(){');
   const end=notch.indexOf('\nfunction providers(){',start);
@@ -37,7 +37,7 @@ test('Legacy persisted readings still split into account cells',()=>{
   const result=cells({status:'ok',windows:[{id:'session',group:'default'},{id:'session@work',group:'work'}]});
   assert.equal(result.length,2);assert.equal(result[1].snap.windows[0].id,'session');
 });
-const panel=readFileSync(join(__dirname,'codenotch/ui/taskbar.html'),'utf8');
+const panel=readFileSync(join(__dirname,'leftover/ui/taskbar.html'),'utf8');
 const panelScript=panel.match(/<script>([\s\S]*?)<\/script>/)?.[1];
 assert.ok(panelScript,'the taskbar page has a script');
 new vm.Script(panelScript);
@@ -228,7 +228,7 @@ async function taskbarView(fixtures,{hover=false,selectedId=null,refreshResult=t
   const calls=[],events=new Map(),timers=new Map();let timerId=0,resizeCallback;
   const context=vm.createContext({
     document,devicePixelRatio:1.5,
-    window:{__CODENOTCH_TASKBAR_HOVER__:hover,__CODENOTCH_TASKBAR_ITEM_ID__:selectedId,__TAURI__:{
+    window:{__LEFTOVER_TASKBAR_HOVER__:hover,__LEFTOVER_TASKBAR_ITEM_ID__:selectedId,__TAURI__:{
       core:{invoke(command,args){
         calls.push({command,args});
         if(command==='get_taskbar_items')return Promise.resolve(fixtures);
@@ -318,7 +318,7 @@ test('Enterprise accounts with only a spend quota still have a reported percenta
   assert.equal(ctx.headline(item).id,'spend');assert.equal(ctx.displayPercent(item),31);
 });
 test('Taskbar mode leaves shared appearance controls enabled, including remaining display',()=>{
-  const settings=readFileSync(join(__dirname,'codenotch/ui/settings.html'),'utf8');
+  const settings=readFileSync(join(__dirname,'leftover/ui/settings.html'),'utf8');
   const disabled=[...settings.matchAll(/<fieldset[^>]*data-notch-only[^>]*>([\s\S]*?)<\/fieldset>/g)].map(match=>match[1]).join('\n');
   for(const id of ['seg-show','sw-fullscreen','sw-adaptive','seg-edge','screen','btn-recentre'])assert.match(disabled,new RegExp('id="'+id+'"'));
   for(const id of ['sw-remaining','seg-size','seg-theme','seg-weekly','sw-weekly-dashed','seg-transition','range-watch','range-critical']){
@@ -449,8 +449,8 @@ test('Hover reports its natural content height and resizes only when its content
   await view.resize(124);assert.equal(sizes().length,2);assert.equal(sizes()[1].args.height,126);
   const strip=await taskbarView([item]);assert.equal(strip.calls.some(call=>call.command==='report_taskbar_hover_size'),false);
 });
-const accountSettings=readFileSync(join(__dirname,'codenotch/ui/accounts-taskbar.js'),'utf8');
-const settingsPage=readFileSync(join(__dirname,'codenotch/ui/settings.html'),'utf8');
+const accountSettings=readFileSync(join(__dirname,'leftover/ui/accounts-taskbar.js'),'utf8');
+const settingsPage=readFileSync(join(__dirname,'leftover/ui/settings.html'),'utf8');
 function claudeRowFns(claudeAuth={}){
   const begin='// BEGIN TESTABLE CLAUDE ROW',end='// END TESTABLE CLAUDE ROW';
   assert.equal(settingsPage.split(begin).length,2);assert.equal(settingsPage.split(end).length,2);

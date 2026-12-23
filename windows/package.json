@@ -1,5 +1,5 @@
 {
-  "name": "codenotch-windows-ui-tests",
+  "name": "leftover-windows-ui-tests",
   "private": true,
   "scripts": {
     "test:settings-layout": "node --test scripts/test-settings-layout.cjs"

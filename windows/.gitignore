@@ -1,5 +1,5 @@
 target/
 *.log
-codenotch/gen/
+leftover/gen/
 
 node_modules/

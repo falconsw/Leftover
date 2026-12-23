@@ -1,5 +1,5 @@
 [workspace]
-members = ["codenotch", "codenotch-hook"]
+members = ["leftover", "leftover-hook"]
 resolver = "2"
 
 [profile.release]

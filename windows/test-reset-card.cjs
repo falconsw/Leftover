@@ -4,7 +4,7 @@ const vm = require('node:vm');
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
 
-const html = readFileSync(join(__dirname, 'codenotch/ui/reset-alert.html'), 'utf8');
+const html = readFileSync(join(__dirname, 'leftover/ui/reset-alert.html'), 'utf8');
 const script = html.match(/<script>([\s\S]*?)<\/script>/)?.[1];
 assert.ok(script, 'the card has a script');
 new vm.Script(script);

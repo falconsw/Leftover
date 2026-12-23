@@ -4,7 +4,7 @@ const vm = require('node:vm');
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
 
-const html = readFileSync(join(__dirname, 'codenotch/ui/notch.html'), 'utf8');
+const html = readFileSync(join(__dirname, 'leftover/ui/notch.html'), 'utf8');
 const scripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)];
 assert.equal(scripts.length, 1, 'the notch has one script');
 const script = scripts[0][1];
