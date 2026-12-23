@@ -16,7 +16,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/panel.png" width="408" alt="The Leftover panel: a ring per account, and the selected account's limits below">
+  <img src="docs/panel.png" width="446" alt="The Leftover panel: a card per account, and the selected account's limits below">
 </p>
 
 Leftover sits in the menu bar on a Mac and by the clock on Windows. Click it for
