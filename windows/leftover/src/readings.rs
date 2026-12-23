@@ -52,6 +52,8 @@ pub struct Window {
     pub meter: String,
     pub derived: bool,
     pub resets_at: Option<u64>,
+    /// "session" or "week": shown side by side as a card, as the Mac pairs them. Empty for a row
+    pub card: &'static str,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
@@ -70,6 +72,20 @@ impl Row {
     pub fn fresh(&self) -> bool {
         self.status == "ok"
     }
+}
+
+/// The five-hour limit of each group and the weekly one beside it, by index. As the Mac's `LimitPair`:
+/// only one of each, or a card could not say which it means.
+fn pairs(windows: &[LimitWindow]) -> Vec<(usize, usize)> {
+    let five_hours = |w: &LimitWindow| matches!(w.label.as_str(), "Current session" | "5h limit" | "5-hour Limit");
+    let week = |w: &LimitWindow| matches!(w.label.as_str(), "Weekly" | "Weekly limit" | "Weekly Limit" | "Weekly (all models)");
+    let only = |group: &Option<String>, matching: &dyn Fn(&LimitWindow) -> bool| {
+        let mut found = windows.iter().enumerate().filter(|(_, w)| w.group == *group && w.metered() && matching(w)).map(|(i, _)| i);
+        found.next().filter(|_| found.next().is_none())
+    };
+    let mut groups: Vec<_> = windows.iter().map(|w| &w.group).collect();
+    groups.dedup();
+    groups.into_iter().filter_map(|g| Some((only(g, &five_hours)?, only(g, &week)?))).collect()
 }
 
 fn meter(w: &LimitWindow) -> String {
@@ -119,6 +135,7 @@ fn antigravity_lane<'a>(windows: &'a [LimitWindow], limit: &str, model: &str) ->
 
 fn row(id: &str, provider: &str, name: &str, snap: &UsageSnapshot, cfg: &Config, lang: &str) -> Row {
     let head = headline(provider, &snap.windows, cfg);
+    let pairs = pairs(&snap.windows);
     Row {
         id: id.into(),
         provider: provider.into(),
@@ -129,7 +146,7 @@ fn row(id: &str, provider: &str, name: &str, snap: &UsageSnapshot, cfg: &Config,
         retry_at: snap.backoff_until,
         used: head.filter(|w| w.metered() && w.used.is_finite()).map(|w| w.used.max(0.0)),
         meter: head.map(meter).unwrap_or_default(),
-        windows: snap.windows.iter().map(|w| Window {
+        windows: snap.windows.iter().enumerate().map(|(i, w)| Window {
             id: w.id.clone(),
             label: i18n::published(lang, &w.label),
             group: w.group.as_deref().map(|g| i18n::published(lang, g)).unwrap_or_default(),
@@ -137,6 +154,7 @@ fn row(id: &str, provider: &str, name: &str, snap: &UsageSnapshot, cfg: &Config,
             meter: meter(w),
             derived: w.derived,
             resets_at: w.resets_at,
+            card: pairs.iter().find_map(|&(five, week)| if i == five { Some("session") } else if i == week { Some("week") } else { None }).unwrap_or(""),
         }).collect(),
         ..Default::default()
     }
@@ -273,5 +291,16 @@ mod tests {
         assert_eq!(antigravity_lane(&lanes, "automatic", "gemini").unwrap().id, "gemini-weekly");
         assert_eq!(antigravity_lane(&lanes, "5h", "gemini").unwrap().id, "gemini-5h");
         assert_eq!(antigravity_lane(&lanes, "automatic", "3p").unwrap().id, "3p-5h");
+    }
+
+    #[test]
+    fn only_an_unambiguous_five_hour_and_weekly_pair_becomes_cards() {
+        let w = |label: &str, group: Option<&str>| LimitWindow {
+            label: label.into(), group: group.map(Into::into), used: 0.5, ..Default::default()
+        };
+        assert_eq!(pairs(&[w("Current session", None), w("Weekly (all models)", None), w("Weekly (Opus)", None)]), [(0, 1)]);
+        assert_eq!(pairs(&[w("5-hour Limit", Some("a")), w("Weekly Limit", Some("a")), w("5-hour Limit", Some("b")), w("Weekly Limit", Some("b"))]), [(0, 1), (2, 3)]);
+        assert!(pairs(&[w("Current session", None)]).is_empty());
+        assert!(pairs(&[w("5h limit", None), w("5h limit", None), w("Weekly limit", None)]).is_empty());
     }
 }

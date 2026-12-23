@@ -28,13 +28,17 @@ function pair(fraction) {
   return [String(used), String(Math.max(0, 100 - used))];
 }
 
-function bandColor(used, { watch_limit, critical_limit, color_ramp }) {
+const bandColor = (used, look) => blend(used, 'ample', 'watch', 'critical', 1, look);
+/** A limit card's own colours; `rest` is the one it keeps while there is plenty left. */
+const tintColor = (used, rest, look) => blend(used, `tint-${rest}`, 'tint-watch', 'tint-critical', look.critical_limit, look);
+
+function blend(used, ample, watch, critical, end, { watch_limit, critical_limit, color_ramp }) {
   const v = Math.min(Math.max(used, 0), 1);
   if (color_ramp) {
     const mix = (a, b, share) => `color-mix(in srgb, var(--${b}) ${Math.round(share * 100)}%, var(--${a}))`;
-    return v < watch_limit ? mix('ample', 'watch', v / watch_limit) : mix('watch', 'critical', (v - watch_limit) / Math.max(1 - watch_limit, .01));
+    return v < watch_limit ? mix(ample, watch, v / watch_limit) : mix(watch, critical, Math.min(1, (v - watch_limit) / Math.max(end - watch_limit, .01)));
   }
-  return `var(--${v >= critical_limit ? 'critical' : v >= watch_limit ? 'watch' : 'ample'})`;
+  return `var(--${v >= critical_limit ? critical : v >= watch_limit ? watch : ample})`;
 }
 
 const clock = (at, { lang, clock_24h }) =>

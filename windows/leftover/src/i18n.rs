@@ -122,6 +122,7 @@ pub fn published(lang: &str, text: &str) -> String {
     let known = match text {
         "Current session" => "Geçerli oturum",
         "Weekly (all models)" => "Haftalık (tüm modeller)",
+        "Weekly" => "Haftalık",
         "Weekly (Opus)" => "Haftalık (Opus)",
         "Weekly (model-scoped)" => "Haftalık (modele özel)",
         "Weekly limit" | "Weekly Limit" => "Haftalık limit",

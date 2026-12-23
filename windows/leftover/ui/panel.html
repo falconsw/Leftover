@@ -48,6 +48,17 @@
   .bar { height: 4px; border-radius: 2px; background: var(--track); margin: 5px 0; overflow: hidden; }
   .bar i { display: block; height: 100%; border-radius: 2px; }
   .figure { font-size: 12px; font-variant-numeric: tabular-nums; }
+  .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 11px; }
+  .cards:last-child { margin-bottom: 0; }
+  .card { padding: 10px; border-radius: 10px; min-width: 0; color: var(--tint);
+          background: color-mix(in srgb, var(--tint) 7.5%, transparent); border: 1px solid color-mix(in srgb, var(--tint) 18%, transparent); }
+  .card h3 { display: flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; }
+  .card h3 svg { width: 13px; height: 13px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .card strong { display: block; margin: 5px 0 6px; font-size: 21px; line-height: 1.2; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .card strong small { font-size: 12px; font-weight: 500; color: var(--ink-2); margin-left: 4px; }
+  .card .bar { height: 5px; margin: 0 0 7px; background: color-mix(in srgb, var(--tint) 16%, transparent); }
+  .card .bar i { background: var(--tint); }
+  .card p { font-size: 11.5px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .session { display: flex; gap: 8px; align-items: center; font-size: 12px; padding: 3px 0; }
   .session b { font-weight: 500; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .session span { color: var(--ink-2); }
@@ -85,6 +96,7 @@
 const TR = {
   'Quota used': 'Kullanılan kota', 'Quota left': 'Kalan kota',
   'Settings': 'Ayarlar', 'Refresh': 'Yenile', 'Reading…': 'Okunuyor…', 'Quit': 'Çık',
+  '5-hour limit': '5 saatlik limit', 'Weekly limit': 'Haftalık limit', 'used': 'kullanıldı', 'left': 'kaldı',
   'Working': 'Çalışıyor', 'Waiting on you': 'Seni bekliyor',
   'Showing the last successful reading.': 'Son başarılı ölçüm gösteriliyor.',
   'Request limit reached. Try again at {0}.': 'İstek sınırına ulaşıldı. Saat {0} itibarıyla yeniden denenecek.',
@@ -135,6 +147,18 @@ function limit(w) {
   return `<div class="window"><div class="line"><span>${escapeHtml(w.label)}</span><span class="when">${when}</span></div>${bar}<div class="figure">${figure}</div></div>`;
 }
 
+const CLOCK = '<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M8 4.5V8H5.5"/></svg>';
+const CALENDAR = '<svg viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="11" rx="2"/><path d="M2 6.5h12M5 1.8v2M11 1.8v2"/></svg>';
+
+/** The five-hour and the weekly limit side by side, coloured apart until one nears its end. */
+function card(w) {
+  const week = w.card === 'week';
+  const [used, left] = pair(w.used).map(v => percent((w.derived ? '~' : '') + v, data.lang));
+  return `<div class="card" style="--tint:${tintColor(w.used, week ? 'week' : 'session', data)}"><h3>${week ? CALENDAR : CLOCK}${t(week ? 'Weekly limit' : '5-hour limit')}</h3>
+    <strong>${data.show_remaining ? left : used}<small>${t(data.show_remaining ? 'left' : 'used')}</small></strong>
+    <div class="bar"><i style="width:${level(w.used) * 100}%"></i></div><p>${w.resets_at ? resetText(w.resets_at, Date.now(), data) : '—'}</p></div>`;
+}
+
 function detail(row) {
   let html = `<div class="title"><span class="mark" style="margin:0;color:inherit">${glyphs[row.provider] || ''}</span><h2>${escapeHtml(row.name)}</h2><span>${escapeHtml(row.account)}</span></div>`;
   if (row.status !== 'ok') {
@@ -144,11 +168,12 @@ function detail(row) {
     if (row.windows.length) lines.push(t('Showing the last successful reading.'));
     html += lines.map(l => `<p class="note">${escapeHtml(l)}</p>`).join('');
   }
-  let group = '';
-  for (const w of row.windows) {
-    if (w.group && w.group !== group) html += `<div class="group">${escapeHtml(w.group)}</div>`;
-    group = w.group;
-    html += limit(w);
+  for (const group of new Set(row.windows.map(w => w.group))) {
+    const windows = row.windows.filter(w => w.group === group);
+    const cards = ['session', 'week'].map(k => windows.find(w => w.card === k)).filter(Boolean);
+    if (group) html += `<div class="group">${escapeHtml(group)}</div>`;
+    if (cards.length) html += `<div class="cards">${cards.map(card).join('')}</div>`;
+    html += windows.filter(w => !w.card).map(limit).join('');
   }
   if (row.sessions.length) {
     html += '<hr>' + row.sessions.slice(0, 4).map(s =>
